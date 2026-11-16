@@ -1,7 +1,7 @@
 %define modname geoip
 Name: issabel-geoip
 Version: 1.6.12
-Release: 5
+Release: 6
 Summary: Issabel GeoIP country data updater
 
 Group: System Environment/Base
@@ -68,13 +68,15 @@ install -D -m 0644 setup/usr/lib/systemd/system/issabel-geoip-update.service \
     %{buildroot}%{_unitdir}/issabel-geoip-update.service
 install -D -m 0644 setup/usr/lib/systemd/system/issabel-geoip-update.timer \
     %{buildroot}%{_unitdir}/issabel-geoip-update.timer
+install -D -m 0644 setup/usr/lib/systemd/system-preset/90-issabel-geoip.preset \
+    %{buildroot}%{_presetdir}/90-issabel-geoip.preset
 
 %post
 %systemd_post issabel-geoip-update.timer
 # Nothing is downloaded here: the timer runs the first update a few minutes
 # after it starts (now, when systemd is running; otherwise at the next boot).
+# (%%systemd_post enables the timer through 90-issabel-geoip.preset)
 if [ $1 -eq 1 ] ; then
-    systemctl enable issabel-geoip-update.timer >/dev/null 2>&1 || :
     if [ -d /run/systemd/system ] ; then
         systemctl start issabel-geoip-update.timer >/dev/null 2>&1 || :
     fi
@@ -99,8 +101,13 @@ fi
 %{_libexecdir}/issabel-geoip/geoip-csv-to-dat
 %{_unitdir}/issabel-geoip-update.service
 %{_unitdir}/issabel-geoip-update.timer
+%{_presetdir}/90-issabel-geoip.preset
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.6.12-6
+- Timer enabled through a systemd preset and %%systemd_post instead of an
+  explicit systemctl enable.
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.6.12-5
 - Port to AlmaLinux 10: the bundled GeoIP C library is no longer built
   (GeoIP, GeoIP-devel and GeoIP-GeoLite-data come from Remi); no
