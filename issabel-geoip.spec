@@ -73,8 +73,9 @@ install -D -m 0644 setup/usr/lib/systemd/system-preset/90-issabel-geoip.preset \
 
 %post
 %systemd_post issabel-geoip-update.timer
-# Nothing is downloaded here: the timer runs the first update a few minutes
-# after it starts (now, when systemd is running; otherwise at the next boot).
+# Nothing is downloaded here: the timer runs the first update within about
+# 4 hours of starting (RandomizedDelaySec also delays OnActiveSec); it starts
+# now when systemd is running, otherwise at the next boot.
 # (%%systemd_post enables the timer through 90-issabel-geoip.preset)
 if [ $1 -eq 1 ] ; then
     if [ -d /run/systemd/system ] ; then

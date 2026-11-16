@@ -30,7 +30,7 @@ que lee los datos que este paquete genera.
   los datos y el subpaquete `-devel` se retira. Solo compila `geoip-csv-to-dat` contra
   `GeoIP-devel` para escribir el `GeoIP.dat` heredado.
 - **Actualización:** un temporizador de systemd (`issabel-geoip-update.timer`, diario con retardo
-  aleatorio, la primera vez unos minutos después de instalar o arrancar) reemplaza el cron diario.
+  aleatorio; la primera vez dentro de unas 4 horas después de instalar o arrancar) reemplaza el cron diario.
   El `%post` ya no descarga nada.
 - **Datos generados** (cada uno instalado con `rename(2)`, sin estados intermedios):
   - `/usr/share/GeoIP/GeoLite2-Country-CSV/` con `GeoLite2-Country-Locations-en.csv`,
