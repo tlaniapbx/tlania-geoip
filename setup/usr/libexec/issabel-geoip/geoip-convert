@@ -1,0 +1,196 @@
+#!/usr/bin/python3 -I
+"""Country data converters for issabel-geoip-update.
+
+  geoip-convert dbip --dbip FILE --countryinfo FILE --out DIR
+      Convert the DB-IP "IP to Country Lite" CSV (start_ip,end_ip,country
+      code; IPv4 and IPv6 rows) into the MaxMind GeoLite2-Country-CSV layout
+      that the security module's fwconfig reads:
+        DIR/GeoLite2-Country-Locations-en.csv
+        DIR/GeoLite2-Country-Blocks-IPv4.csv
+        DIR/GeoLite2-Country-Blocks-IPv6.csv
+      Country geoname ids, names and continents come from the GeoNames
+      countryInfo.txt file. Ranges become CIDR networks.
+
+  geoip-convert legacy DIR
+      Print the IPv4 networks of a GeoLite2-Country-CSV directory in the
+      legacy GeoIP country CSV format read by geoip-csv-to-dat:
+        "1.0.0.0","1.0.0.255","16777216","16777471","AU","Australia"
+      Only country codes known to libGeoIP 1.6.12 are written (it rejects
+      the others, e.g. XK).
+
+Exit status: 0 on success, 1 on bad input or no usable rows.
+"""
+
+import argparse
+import csv
+import ipaddress
+import os
+import re
+import sys
+
+LOCATIONS = 'GeoLite2-Country-Locations-en.csv'
+BLOCKS = {4: 'GeoLite2-Country-Blocks-IPv4.csv', 6: 'GeoLite2-Country-Blocks-IPv6.csv'}
+LOCATIONS_HEADER = ['geoname_id', 'locale_code', 'continent_code', 'continent_name',
+                    'country_iso_code', 'country_name', 'is_in_european_union']
+BLOCKS_HEADER = ['network', 'geoname_id', 'registered_country_geoname_id',
+                 'represented_country_geoname_id', 'is_anonymous_proxy',
+                 'is_satellite_provider', 'is_anycast']
+
+CONTINENTS = {
+    'AF': 'Africa', 'AN': 'Antarctica', 'AS': 'Asia', 'EU': 'Europe',
+    'NA': 'North America', 'OC': 'Oceania', 'SA': 'South America',
+}
+EU_MEMBERS = set('AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT '
+                 'NL PL PT RO SE SI SK'.split())
+
+# GeoIP_country_code[] of libGeoIP 1.6.12 (the Remi GeoIP package), ISO codes
+# and the A1/A2 pseudo codes; "AN" is mapped to "CW" by geoip-csv-to-dat.
+LEGACY_CODES = set((
+    'AD AE AF AG AI AL AM CW AO AQ AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ '
+    'BM BN BO BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV '
+    'CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR SX GA GB '
+    'GD GE GF GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL '
+    'IN IO IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK '
+    'LR LS LT LU LV LY MA MC MD MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX '
+    'MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR '
+    'PS PT PW PY QA RE RO RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR ST '
+    'SV SY SZ TC TD TF TG TH TJ TK TM TN TO TL TR TT TV TW TZ UA UG UM US UY UZ '
+    'VA VC VE VG VI VN VU WF WS YE YT RS ZA ZM ME ZW A1 A2 AX GG IM JE BL MF BQ '
+    'SS AN').split())
+
+CODE_RE = re.compile(r'^[A-Z]{2}$')
+
+
+def die(msg):
+    sys.stderr.write('geoip-convert: %s\n' % msg)
+    sys.exit(1)
+
+
+def read_countryinfo(path):
+    """code -> (geoname_id, name, continent) from GeoNames countryInfo.txt."""
+    info = {}
+    with open(path, encoding='utf-8', newline='') as fh:
+        for line in fh:
+            if line.startswith('#'):
+                continue
+            f = line.rstrip('\r\n').split('\t')
+            if len(f) < 17:
+                continue
+            code, name, cont, gid = f[0].strip(), f[4].strip(), f[8].strip(), f[16].strip()
+            if CODE_RE.match(code) and gid.isdigit() and cont in CONTINENTS and name:
+                info[code] = (gid, name, cont)
+    return info
+
+
+def cmd_dbip(args):
+    info = read_countryinfo(args.countryinfo)
+    if not info:
+        die('%s: no usable countries' % args.countryinfo)
+    os.makedirs(args.out, exist_ok=True)
+
+    with open(os.path.join(args.out, LOCATIONS), 'w', encoding='utf-8', newline='') as fh:
+        w = csv.writer(fh, lineterminator='\n')
+        w.writerow(LOCATIONS_HEADER)
+        for code, (gid, name, cont) in sorted(info.items(), key=lambda kv: int(kv[1][0])):
+            w.writerow([gid, 'en', cont, CONTINENTS[cont], code, name,
+                        '1' if code in EU_MEMBERS else '0'])
+
+    files = {fam: open(os.path.join(args.out, BLOCKS[fam]), 'w', encoding='utf-8', newline='')
+             for fam in BLOCKS}
+    writers = {fam: csv.writer(fh, lineterminator='\n') for fam, fh in files.items()}
+    for w in writers.values():
+        w.writerow(BLOCKS_HEADER)
+    count = {4: 0, 6: 0}
+    skipped = 0
+    try:
+        with open(args.dbip, encoding='utf-8', newline='') as fh:
+            for row in csv.reader(fh):
+                if len(row) < 3:
+                    continue
+                code = row[2].strip().upper()
+                if code not in info:        # "ZZ" (reserved) and unknown codes
+                    skipped += 1
+                    continue
+                try:
+                    first = ipaddress.ip_address(row[0].strip())
+                    last = ipaddress.ip_address(row[1].strip())
+                    nets = list(ipaddress.summarize_address_range(first, last))
+                except (ValueError, TypeError):
+                    skipped += 1
+                    continue
+                gid = info[code][0]
+                for net in nets:
+                    writers[net.version].writerow([str(net), gid, gid, '', '0', '0', '0'])
+                    count[net.version] += 1
+    finally:
+        for fh in files.values():
+            fh.close()
+    sys.stderr.write('geoip-convert: %d IPv4 and %d IPv6 networks, %d rows skipped\n'
+                     % (count[4], count[6], skipped))
+    if count[4] == 0:
+        die('%s: no IPv4 networks' % args.dbip)
+
+
+def cmd_legacy(args):
+    locations = {}
+    with open(os.path.join(args.dir, LOCATIONS), encoding='utf-8', newline='') as fh:
+        for r in csv.DictReader(fh):
+            gid = (r.get('geoname_id') or '').strip()
+            code = (r.get('country_iso_code') or '').strip().upper()
+            if gid.isdigit() and CODE_RE.match(code):
+                locations[gid] = (code, (r.get('country_name') or '').strip())
+
+    out = csv.writer(sys.stdout, quoting=csv.QUOTE_ALL, lineterminator='\n')
+    count = 0
+    with open(os.path.join(args.dir, BLOCKS[4]), encoding='utf-8', newline='') as fh:
+        for r in csv.DictReader(fh):
+            if (r.get('is_anonymous_proxy') or '0').strip() == '1':
+                code, name = 'A1', 'Anonymous Proxy'
+            elif (r.get('is_satellite_provider') or '0').strip() == '1':
+                code, name = 'A2', 'Satellite Provider'
+            else:
+                loc = None
+                for key in ('represented_country_geoname_id',
+                            'registered_country_geoname_id', 'geoname_id'):
+                    gid = (r.get(key) or '').strip()
+                    if gid in locations:
+                        loc = locations[gid]
+                        break
+                if loc is None:
+                    continue
+                code, name = loc
+            if code not in LEGACY_CODES:
+                continue
+            try:
+                net = ipaddress.IPv4Network((r.get('network') or '').strip())
+            except ValueError:
+                continue
+            first, last = net.network_address, net.broadcast_address
+            out.writerow([str(first), str(last), int(first), int(last), code, name])
+            count += 1
+    if count == 0:
+        die('%s: no IPv4 networks' % args.dir)
+
+
+def main():
+    p = argparse.ArgumentParser(prog='geoip-convert')
+    sub = p.add_subparsers(dest='cmd', required=True)
+    d = sub.add_parser('dbip')
+    d.add_argument('--dbip', required=True)
+    d.add_argument('--countryinfo', required=True)
+    d.add_argument('--out', required=True)
+    lg = sub.add_parser('legacy')
+    lg.add_argument('dir')
+    args = p.parse_args()
+    try:
+        if args.cmd == 'dbip':
+            cmd_dbip(args)
+        else:
+            cmd_legacy(args)
+    except (OSError, UnicodeDecodeError, csv.Error) as e:
+        die(str(e))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

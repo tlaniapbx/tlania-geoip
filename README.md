@@ -6,20 +6,71 @@
  |___|___/___/\__,_|_.__/ \___|_|
 ```
 
-Issabel is an open source distribution and GUI for Unified Communications systems 
+Issabel es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, derivada de Elastix&copy;.
 
-It uses the [Asterisk©](http://www.asterisk.org/ "Asterisk Home Page") open source PBX software as its core.
+Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
 
 GeoIP
 ----
 
-GeoIP libraries and scripts for Issabel. This is mostly a fork of MaxMind Legacy library that will be
-EOL by May 2022. Together with some custom scripts and utilities to convert both MaxMind and db-ip
-free GeoIP databases into suitable formats to be used by command line utilities and PHP libraries alike.
-This package also includes the initial databases supplied by Centos GeoIP packages.
+Datos de geolocalización por país para Issabel: las reglas por país del firewall (módulo de
+seguridad), `geoiplookup` y `php-pecl-geoip` (país de las direcciones bloqueadas por Fail2Ban).
+Los datos vienen de MaxMind GeoLite2 cuando hay una licencia en `/etc/geoip_key.conf`, o de la
+base gratuita y sin clave de DB-IP ("IP to Country Lite", CC BY 4.0) en caso contrario.
 
-https://github.com/mschmitt/GeoLite2xtables/blob/master/20_convert_geolite2
-https://github.com/maxmind/geoip-api-c
+Modernización (rama `modernization`)
+----
 
-This package includes GeoLite data created by MaxMind, available from
-http://www.maxmind.com/
+Este fork porta el paquete a **AlmaLinux 10 + PHP 8.5 (Remi)**, junto con el fork `security`,
+que lee los datos que este paquete genera.
+
+- **Empaquetado:** ya no compila la biblioteca C de MaxMind incluida en el repositorio
+  (`geoip-api-c-main/`): `GeoIP` 1.6.12, `GeoIP-devel` y `GeoIP-GeoLite-data` vienen de Remi y
+  `php-pecl-geoip` de Remi. El paquete deja de proveer o reemplazar `GeoIP`; ahora solo actualiza
+  los datos y el subpaquete `-devel` se retira. Solo compila `geoip-csv-to-dat` contra
+  `GeoIP-devel` para escribir el `GeoIP.dat` heredado.
+- **Actualización:** un temporizador de systemd (`issabel-geoip-update.timer`, diario con retardo
+  aleatorio, la primera vez unos minutos después de instalar o arrancar) reemplaza el cron diario.
+  El `%post` ya no descarga nada.
+- **Datos generados** (cada uno instalado con `rename(2)`, sin estados intermedios):
+  - `/usr/share/GeoIP/GeoLite2-Country-CSV/` con `GeoLite2-Country-Locations-en.csv`,
+    `GeoLite2-Country-Blocks-IPv4.csv` y `GeoLite2-Country-Blocks-IPv6.csv` en el formato de
+    MaxMind; los rangos de DB-IP se convierten a redes CIDR y los países (id de GeoNames,
+    nombre, continente) salen de `countryInfo.txt` de GeoNames. Es lo que lee `fwconfig`.
+  - `/usr/share/GeoIP/GeoIP.dat` (IPv4, formato heredado) para `geoiplookup` y
+    `php-pecl-geoip`. `GeoIP-GeoLite-data` solo crea ese archivo como enlace a sus datos de 2018
+    cuando no existe, así que el paquete no pisa archivos de otro RPM. No se genera
+    `GeoIPv6.dat` (pertenece a `GeoIP-GeoLite-data-extra` y nada de Issabel lo usa).
+  - Se eliminó la generación de datos para `xt_geoip` (xtables-addons no existe en EL10; el
+    firewall usa nftables).
+- **Seguridad:** el actualizador (`/usr/libexec/issabel-geoip/geoip-update`) usa un directorio
+  de trabajo privado creado con `mktemp -d` (nada fijo en `/tmp`), solo descarga por https con
+  tiempos límite y la clave de MaxMind nunca aparece en la línea de comandos (va a `curl` por
+  stdin). El servicio corre con `ProtectSystem=strict` y solo escribe en `/usr/share/GeoIP`.
+  Los errores van al journal y, una sola vez por mensaje, a las notificaciones de Issabel
+  (`issabel-notification` como `asterisk`, sin SQL desde el script).
+
+**Pruebas:** `bash tests/update_test.sh` (curl falso con datos de ejemplo; comprueba el formato
+contra el `fwconfig` del fork `security` cuando está al lado) y `bash tests/packaging_test.sh`.
+
+Este paquete incluye datos GeoLite creados por MaxMind, disponibles en https://www.maxmind.com/,
+y datos de DB-IP (https://db-ip.com) bajo licencia CC BY 4.0.
+
+License
+----
+
+GPLv2 or Later
+
+>This program is free software; you can redistribute it and/or
+>modify it under the terms of the GNU General Public License
+>as published by the Free Software Foundation; either version 2
+>of the License, or (at your option) any later version.
+
+>This program is distributed in the hope that it will be useful,
+>but WITHOUT ANY WARRANTY; without even the implied warranty of
+>MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+>GNU General Public License for more details.
+
+>You should have received a copy of the GNU General Public License
+>along with this program; if not, write to the Free Software
+>Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.

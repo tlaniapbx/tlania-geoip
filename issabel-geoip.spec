@@ -1,145 +1,114 @@
 %define modname geoip
 Name: issabel-geoip
 Version: 1.6.12
-Release: 4
-Summary: GeoIP
+Release: 5
+Summary: Issabel GeoIP country data updater
 
 Group: System Environment/Base
 License: GPLv2
 Url: http://www.issabel.org
 
 Source0: issabel-%{modname}-%{version}.tar.gz
-BuildRoot: %{_tmppath}/%{name}-%{version}-root
 
-Source1: geoip_update.sh
-Source2: geoip-csv-to-dat.cpp
-Source3: 20_convert_dbip
-Source4: 20_convert_geolite2
-Source5: 20_build_xtables
-Source10: GeoIP-initial.dat
-Source11: GeoIPv6-initial.dat
-Patch0: geoip-kosovo-patch.diff
+# The GeoIP C library, geoiplookup and the frozen GeoLite legacy data come
+# from the distribution packages (Remi: GeoIP, GeoIP-devel,
+# GeoIP-GeoLite-data); this package only refreshes the country data, so it
+# neither provides nor obsoletes GeoIP. The el8 devel subpackage (which
+# provided GeoIP-devel) is retired.
+Obsoletes: issabel-geoip-devel < %{version}-%{release}
 
-Obsoletes:      GeoIP < %{version}-%{release}
-Provides:       GeoIP = %{version}-%{release}
+# geoip-csv-to-dat (legacy GeoIP.dat writer) links against libGeoIP.
+BuildRequires: gcc-c++
+BuildRequires: GeoIP-devel
+BuildRequires: systemd-rpm-macros
 
-Requires:       gzip
-Requires:       wget
-Requires:       issabel-framework
-
-#BuildArch:     noarch
+# geoiplookup and libGeoIP; GeoIP.dat is what they read.
+Requires: GeoIP
+# geoip-update: downloads (https), zip and gzip archives, runuser
+Requires: curl
+Requires: unzip
+Requires: gzip
+Requires: coreutils
+Requires: util-linux
+# geoip-convert
+Requires: python3
+%{?systemd_requires}
+# Failure notifications on the dashboard (issabel-notification); optional.
+Recommends: issabel-framework
 
 %description
-This package contains geoip salsa
-
-
-%package devel
-Summary:        Development headers and libraries for GeoIP
-Group:          Development/Libraries
-Requires:       %{name} = %{version}-%{release}
-Provides:       GeoIP-devel = %{version}-%{release}
-Obsoletes:      GeoIP-devel < %{version}-%{release}
-
-%description devel
-Development headers and static libraries for building GeoIP-based applications.
-
-
+Keeps the GeoIP country data of Issabel up to date through a systemd timer:
+the GeoLite2-Country-CSV files used by the firewall country rules
+(/usr/share/GeoIP/GeoLite2-Country-CSV) and the legacy GeoIP.dat read by
+geoiplookup and php-pecl-geoip. Data comes from MaxMind GeoLite2 when a
+license key is stored in /etc/geoip_key.conf, otherwise from the keyless
+DB-IP country lite database.
 
 %prep
-
-%setup -q -c issabel-%{modname}-%{version}
-echo "prep"
-pwd
-ls -la 
-cd issabel-%{modname}-%{version}/geoip-api-c-main
-cp %{SOURCE2} .
-%patch0 -p0
+%setup -q -n %{name}-%{version}
+# The converter includes the bundled header; build it against GeoIP-devel.
+# GCC >= 13 no longer pulls <cstdint> in through other headers.
+sed -e 's|#include "./libGeoIP/GeoIP.h"|#include <GeoIP.h>|' \
+    -e 's|^#include <algorithm>$|#include <algorithm>\n#include <cstdint>|' \
+    build/4.0/files/geoip-csv-to-dat.cpp > geoip-csv-to-dat.cpp
 
 %build
-echo "build"
-cd issabel-%{modname}-%{version}/geoip-api-c-main
-./bootstrap
-%configure --disable-static --disable-dependency-tracking
-
-# Kill bogus rpaths
-sed -i -e 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' \
-        -e 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
-
-make %{?_smp_mflags}
-
-
-g++ -o geoip-csv-to-dat -L libGeoIP/.libs -lGeoIP geoip-csv-to-dat.cpp
-
+g++ %{build_cxxflags} %{build_ldflags} -o geoip-csv-to-dat geoip-csv-to-dat.cpp -lGeoIP
 
 %install
-
-mkdir -p    $RPM_BUILD_ROOT/usr/share/GeoIP/
-mkdir -p    $RPM_BUILD_ROOT/usr/share/geoip/
-mkdir -p    $RPM_BUILD_ROOT/usr/bin
-ls -la
-find . -name geoip-csv-to-dat
-install -Dpm 755 issabel-%{modname}-%{version}/geoip-api-c-main/geoip-csv-to-dat $RPM_BUILD_ROOT/usr/bin
-cd issabel-%{modname}-%{version}/geoip-api-c-main
-#rm -rf $RPM_BUILD_ROOT
-make DESTDIR=%{buildroot} install
-
-# nix the stuff we don't need like .la files.
-rm -f %{buildroot}%{_libdir}/*.la
-
-install -Dpm 755 %{SOURCE1} $RPM_BUILD_ROOT/etc/cron.daily/geoip_update.sh
-
-install -Dpm 755 %{SOURCE3} %{buildroot}%{_datadir}/geoip/
-install -Dpm 755 %{SOURCE4} %{buildroot}%{_datadir}/geoip/
-install -Dpm 755 %{SOURCE5} %{buildroot}%{_datadir}/geoip/
-install -p -m 644 %{SOURCE10}  %{buildroot}%{_datadir}/GeoIP/
-install -p -m 644 %{SOURCE11}  %{buildroot}%{_datadir}/GeoIP/
-
-# make the default GeoIP.dat a symlink to our -initial data file.
-ln -sf GeoIP-initial.dat %{buildroot}%{_datadir}/GeoIP/GeoIP.dat
-ln -sf GeoIPv6-initial.dat %{buildroot}%{_datadir}/GeoIP/GeoIPv6.dat
+rm -rf %{buildroot}
+install -d -m 0755 %{buildroot}%{_datadir}/GeoIP
+install -D -m 0755 setup/usr/libexec/issabel-geoip/geoip-update \
+    %{buildroot}%{_libexecdir}/issabel-geoip/geoip-update
+install -D -m 0755 setup/usr/libexec/issabel-geoip/geoip-convert \
+    %{buildroot}%{_libexecdir}/issabel-geoip/geoip-convert
+install -D -m 0755 geoip-csv-to-dat \
+    %{buildroot}%{_libexecdir}/issabel-geoip/geoip-csv-to-dat
+install -D -m 0644 setup/usr/lib/systemd/system/issabel-geoip-update.service \
+    %{buildroot}%{_unitdir}/issabel-geoip-update.service
+install -D -m 0644 setup/usr/lib/systemd/system/issabel-geoip-update.timer \
+    %{buildroot}%{_unitdir}/issabel-geoip-update.timer
 
 %post
-echo UPDATING GEOIP DATABASE...
-/etc/cron.daily/geoip_update.sh &> /dev/null || :
+%systemd_post issabel-geoip-update.timer
+# Nothing is downloaded here: the timer runs the first update a few minutes
+# after it starts (now, when systemd is running; otherwise at the next boot).
+if [ $1 -eq 1 ] ; then
+    systemctl enable issabel-geoip-update.timer >/dev/null 2>&1 || :
+    if [ -d /run/systemd/system ] ; then
+        systemctl start issabel-geoip-update.timer >/dev/null 2>&1 || :
+    fi
+fi
 
+%preun
+%systemd_preun issabel-geoip-update.timer issabel-geoip-update.service
 
-%clean
-rm -rf $RPM_BUILD_ROOT
+%postun
+%systemd_postun_with_restart issabel-geoip-update.timer
+%systemd_postun issabel-geoip-update.service
 
 %files
-# LGPLv2+
-
-#%doc AUTHORS COPYING ChangeLog README TODO LICENSE* fetch-*
-%{_bindir}/geoiplookup
-%{_bindir}/geoip-csv-to-dat
-%{_bindir}/geoiplookup6
-%dir %{_datadir}/GeoIP/
-%{_datadir}/GeoIP/GeoIP-initial.dat
-%{_datadir}/GeoIP/GeoIPv6-initial.dat
-# The other databases are %%verify(not md5 size mtime) so that they can be updated via the cron scripts
-# and rpm will not moan about the files having changed
-%verify(not md5 size link mtime) %{_datadir}/GeoIP/GeoIP.dat
-%verify(not md5 size link mtime) %{_datadir}/GeoIP/GeoIPv6.dat
-%{_libdir}/libGeoIP.so.1
-%{_libdir}/libGeoIP.so.1.*
-%{_mandir}/man1/geoiplookup.1*
-%{_mandir}/man1/geoiplookup6.1*
-
-%defattr(755, root, root)
-/etc/cron.daily/geoip_update.sh
-/usr/share/geoip/20_convert_dbip 
-/usr/share/geoip/20_convert_geolite2
-/usr/share/geoip/20_build_xtables
-
-%files devel
-# LGPLv2+
-%{_includedir}/GeoIP.h
-%{_includedir}/GeoIPCity.h
-%{_libdir}/libGeoIP.so
-%{_libdir}/pkgconfig/geoip.pc
-
-
-
+%defattr(-, root, root, -)
+%doc README.md
+# Shared with GeoIP-GeoLite-data. The data files written by the timer
+# (GeoLite2-Country-CSV/, GeoIP.dat) are not owned by any package.
+%dir %{_datadir}/GeoIP
+%dir %{_libexecdir}/issabel-geoip
+%{_libexecdir}/issabel-geoip/geoip-update
+%{_libexecdir}/issabel-geoip/geoip-convert
+%{_libexecdir}/issabel-geoip/geoip-csv-to-dat
+%{_unitdir}/issabel-geoip-update.service
+%{_unitdir}/issabel-geoip-update.timer
 
 %changelog
-
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.6.12-5
+- Port to AlmaLinux 10: the bundled GeoIP C library is no longer built
+  (GeoIP, GeoIP-devel and GeoIP-GeoLite-data come from Remi); no
+  Provides/Obsoletes of GeoIP; the devel subpackage is retired.
+- Daily systemd timer (issabel-geoip-update.timer) instead of cron.daily;
+  no download in %%post.
+- New updater (/usr/libexec/issabel-geoip/geoip-update): private mktemp
+  work directory, https only with timeouts, atomic install, MaxMind key
+  never on the command line; DB-IP data converted to the
+  GeoLite2-Country-CSV layout read by the security firewall; xt_geoip
+  (xtables-addons) build removed.

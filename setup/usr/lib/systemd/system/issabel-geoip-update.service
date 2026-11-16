@@ -1,0 +1,33 @@
+[Unit]
+Description=Update the Issabel GeoIP country data (DB-IP lite or MaxMind GeoLite2)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/issabel-geoip/geoip-update
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=30min
+# Writes only the GeoIP data, its state (last notified error) and, through
+# issabel-notification as asterisk, the notification table in acl.db.
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/usr/share/GeoIP -/var/www/db
+StateDirectory=issabel-geoip
+StateDirectoryMode=0700
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
