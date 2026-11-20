@@ -105,11 +105,11 @@ fi
 %{_presetdir}/90-issabel-geoip.preset
 
 %changelog
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.6.12-6
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-6
 - Timer enabled through a systemd preset and %%systemd_post instead of an
   explicit systemctl enable.
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.6.12-5
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-5
 - Port to AlmaLinux 10: the bundled GeoIP C library is no longer built
   (GeoIP, GeoIP-devel and GeoIP-GeoLite-data come from Remi); no
   Provides/Obsoletes of GeoIP; the devel subpackage is retired.
