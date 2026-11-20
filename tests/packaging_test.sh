@@ -1,7 +1,7 @@
 #!/bin/bash
-# Static packaging checks for issabel-geoip on EL10 (AlmaLinux 10, Remi GeoIP).
-# Usage: bash tests/packaging_test.sh   (exits 1 on any FAIL)
-#        SPEC=/path/to/other.spec bash tests/packaging_test.sh   (RED run)
+# Comprobaciones estáticas de empaquetado de issabel-geoip en EL10 (AlmaLinux 10, GeoIP de Remi).
+# Uso: bash tests/packaging_test.sh   (termina con 1 ante cualquier FAIL)
+#        SPEC=/path/to/other.spec bash tests/packaging_test.sh   (ejecución RED)
 set -u
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -22,7 +22,7 @@ SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\|posttrans\)\b/,/^%files/p' "$SP
 FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC" | grep -v '^#')
 INSTALL=$(sed -n '/^%install/,/^%\(post\|files\)/p' "$SPEC")
 
-# --- spec: no bundled GeoIP library ---
+# --- spec: sin biblioteca GeoIP incluida ---
 refute "spec: does not build the bundled C library (bootstrap/%configure)" \
     grep -Eq '^[^#]*(\./bootstrap|%configure|geoip-api-c-main)' <<<"$BODY"
 refute "spec: no autotools/libtool BuildRequires" grep -Eiq '^BuildRequires:.*(autoconf|automake|libtool|zlib-devel)' <<<"$BODY"
@@ -33,7 +33,7 @@ check "spec: retires issabel-geoip-devel" grep -Eq '^Obsoletes:[[:space:]]*issab
 check "spec: builds geoip-csv-to-dat against GeoIP-devel" grep -Eq '^BuildRequires:[[:space:]]*GeoIP-devel' <<<"$BODY"
 check "spec: links -lGeoIP after the source" grep -Eq '^g\+\+ .*geoip-csv-to-dat\.cpp -lGeoIP$' <<<"$BODY"
 
-# --- spec: dependencies ---
+# --- spec: dependencias ---
 for dep in GeoIP curl unzip gzip python3 util-linux; do
     check "spec: requires $dep" grep -Eq "^Requires:[[:space:]]*$dep([[:space:]]|\$)" <<<"$BODY"
 done

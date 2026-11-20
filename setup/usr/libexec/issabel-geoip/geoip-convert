@@ -43,8 +43,8 @@ CONTINENTS = {
 EU_MEMBERS = set('AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT '
                  'NL PL PT RO SE SI SK'.split())
 
-# GeoIP_country_code[] of libGeoIP 1.6.12 (the Remi GeoIP package), ISO codes
-# and the A1/A2 pseudo codes; "AN" is mapped to "CW" by geoip-csv-to-dat.
+# GeoIP_country_code[] de libGeoIP 1.6.12 (el paquete GeoIP de Remi), códigos ISO
+# y los pseudocódigos A1/A2; "AN" se asigna a "CW" mediante geoip-csv-to-dat.
 LEGACY_CODES = set((
     'AD AE AF AG AI AL AM CW AO AQ AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ '
     'BM BN BO BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV '
@@ -108,7 +108,7 @@ def cmd_dbip(args):
                 if len(row) < 3:
                     continue
                 code = row[2].strip().upper()
-                if code not in info:        # "ZZ" (reserved) and unknown codes
+                if code not in info:        # "ZZ" (reservado) y códigos desconocidos
                     skipped += 1
                     continue
                 try:

@@ -9,8 +9,8 @@ ExecStart=/usr/libexec/issabel-geoip/geoip-update
 Nice=10
 IOSchedulingClass=idle
 TimeoutStartSec=30min
-# Writes only the GeoIP data, its state (last notified error) and, through
-# issabel-notification as asterisk, the notification table in acl.db.
+# Escribe solo los datos GeoIP, su estado (último error notificado) y, mediante
+# issabel-notification como asterisk, la tabla de notificaciones en acl.db.
 PrivateTmp=yes
 ProtectSystem=strict
 ReadWritePaths=/usr/share/GeoIP -/var/www/db

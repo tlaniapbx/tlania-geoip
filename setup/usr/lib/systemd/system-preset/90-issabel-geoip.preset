@@ -1,2 +1,2 @@
-# Daily GeoIP data update (issabel-geoip): enabled by %systemd_post
+# Actualización diaria de datos GeoIP (issabel-geoip): habilitada por %systemd_post
 enable issabel-geoip-update.timer

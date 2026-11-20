@@ -10,21 +10,21 @@ Url: http://www.issabel.org
 
 Source0: issabel-%{modname}-%{version}.tar.gz
 
-# The GeoIP C library, geoiplookup and the frozen GeoLite legacy data come
-# from the distribution packages (Remi: GeoIP, GeoIP-devel,
-# GeoIP-GeoLite-data); this package only refreshes the country data, so it
-# neither provides nor obsoletes GeoIP. The el8 devel subpackage (which
-# provided GeoIP-devel) is retired.
+# La biblioteca C GeoIP, geoiplookup y los datos heredados congelados de GeoLite vienen
+# de los paquetes de la distribución (Remi: GeoIP, GeoIP-devel,
+# GeoIP-GeoLite-data); este paquete solo actualiza los datos de país, por lo que
+# no provee ni obsoleta GeoIP. El subpaquete devel el8 (que
+# proveía GeoIP-devel) queda retirado.
 Obsoletes: issabel-geoip-devel < %{version}-%{release}
 
-# geoip-csv-to-dat (legacy GeoIP.dat writer) links against libGeoIP.
+# geoip-csv-to-dat (escritor del GeoIP.dat heredado) se enlaza con libGeoIP.
 BuildRequires: gcc-c++
 BuildRequires: GeoIP-devel
 BuildRequires: systemd-rpm-macros
 
-# geoiplookup and libGeoIP; GeoIP.dat is what they read.
+# geoiplookup y libGeoIP; GeoIP.dat es lo que leen.
 Requires: GeoIP
-# geoip-update: downloads (https), zip and gzip archives, runuser
+# geoip-update: descargas (https), archivos zip y gzip, runuser
 Requires: curl
 Requires: unzip
 Requires: gzip
@@ -33,7 +33,7 @@ Requires: util-linux
 # geoip-convert
 Requires: python3
 %{?systemd_requires}
-# Failure notifications on the dashboard (issabel-notification); optional.
+# Notificaciones de fallo en el dashboard (issabel-notification); opcional.
 Recommends: issabel-framework
 
 %description
@@ -46,8 +46,8 @@ DB-IP country lite database.
 
 %prep
 %setup -q -n %{name}-%{version}
-# The converter includes the bundled header; build it against GeoIP-devel.
-# GCC >= 13 no longer pulls <cstdint> in through other headers.
+# El conversor incluye el header empaquetado; compilarlo contra GeoIP-devel.
+# GCC >= 13 ya no incluye <cstdint> a través de otros headers.
 sed -e 's|#include "./libGeoIP/GeoIP.h"|#include <GeoIP.h>|' \
     -e 's|^#include <algorithm>$|#include <algorithm>\n#include <cstdint>|' \
     build/4.0/files/geoip-csv-to-dat.cpp > geoip-csv-to-dat.cpp
@@ -73,10 +73,10 @@ install -D -m 0644 setup/usr/lib/systemd/system-preset/90-issabel-geoip.preset \
 
 %post
 %systemd_post issabel-geoip-update.timer
-# Nothing is downloaded here: the timer runs the first update within about
-# 4 hours of starting (RandomizedDelaySec also delays OnActiveSec); it starts
-# now when systemd is running, otherwise at the next boot.
-# (%%systemd_post enables the timer through 90-issabel-geoip.preset)
+# Aquí no se descarga nada: el timer ejecuta la primera actualización dentro de unas
+# 4 horas tras iniciarse (RandomizedDelaySec también retrasa OnActiveSec); se inicia
+# ya cuando systemd está en ejecución, si no en el siguiente arranque.
+# (%%systemd_post habilita el timer mediante 90-issabel-geoip.preset)
 if [ $1 -eq 1 ] ; then
     if [ -d /run/systemd/system ] ; then
         systemctl start issabel-geoip-update.timer >/dev/null 2>&1 || :
@@ -93,8 +93,8 @@ fi
 %files
 %defattr(-, root, root, -)
 %doc README.md
-# Shared with GeoIP-GeoLite-data. The data files written by the timer
-# (GeoLite2-Country-CSV/, GeoIP.dat) are not owned by any package.
+# Compartido con GeoIP-GeoLite-data. Los archivos de datos escritos por el timer
+# (GeoLite2-Country-CSV/, GeoIP.dat) no pertenecen a ningún paquete.
 %dir %{_datadir}/GeoIP
 %dir %{_libexecdir}/issabel-geoip
 %{_libexecdir}/issabel-geoip/geoip-update

@@ -2,9 +2,9 @@
 Description=Daily update of the Issabel GeoIP country data
 
 [Timer]
-# First run 10 minutes after the timer starts (package install or boot) plus
-# the random delay below, so within about 4 hours; then daily. A missed daily
-# run is caught up at the next boot.
+# Primera ejecución 10 minutos después de iniciar el timer (instalación del paquete o arranque) más
+# el retraso aleatorio indicado abajo, es decir, dentro de unas 4 horas; luego a diario. Una ejecución
+# diaria perdida se recupera en el siguiente arranque.
 OnActiveSec=10min
 OnCalendar=daily
 RandomizedDelaySec=4h

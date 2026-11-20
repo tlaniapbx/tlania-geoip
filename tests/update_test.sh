@@ -1,8 +1,8 @@
 #!/bin/bash
-# Functional tests of /usr/libexec/issabel-geoip/geoip-update with a fake curl
-# serving fixtures, a fake geoip-csv-to-dat and a fake runuser/notification.
-# Checks the output layout against what security's fwconfig reads.
-# Usage: bash tests/update_test.sh   (exits 1 on any FAIL; needs python3, gzip)
+# Pruebas funcionales de /usr/libexec/issabel-geoip/geoip-update con un curl simulado
+# que sirve fixtures, un geoip-csv-to-dat simulado y un runuser/notification simulados.
+# Verifica el diseño de la salida frente a lo que lee fwconfig de security.
+# Uso: bash tests/update_test.sh   (termina con 1 ante cualquier FAIL; necesita python3, gzip)
 set -u
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -66,7 +66,7 @@ with zipfile.ZipFile(sys.argv[1], 'w') as z:
 EOF
 
 # --- fakes ------------------------------------------------------------------
-# curl: logs argv (one line per call) and a --config - stdin, serves fixtures.
+# curl: registra argv (una línea por llamada) y un stdin --config -, sirve fixtures.
 cat >"$T/bin/curl" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$*" >>"$FAKE/curl.argv"
@@ -106,7 +106,7 @@ EOF
 ln -s "$CONVERT" "$T/libexec/geoip-convert"
 chmod 755 "$T/bin/"* "$T/libexec/geoip-csv-to-dat"
 
-# run NAME [VAR=value...]: fresh state dir $T/NAME, data dir $T/NAME/GeoIP; stdout+stderr in out.
+# run NAME [VAR=value...]: directorio de estado nuevo $T/NAME, directorio de datos $T/NAME/GeoIP; stdout+stderr en out.
 run() {
     local name=$1; shift
     R=$T/$name
@@ -125,10 +125,10 @@ CSV=GeoLite2-Country-CSV
 LOC_HDR='geoname_id,locale_code,continent_code,continent_name,country_iso_code,country_name,is_in_european_union'
 BLK_HDR='network,geoname_id,registered_country_geoname_id,represented_country_geoname_id,is_anonymous_proxy,is_satellite_provider,is_anycast'
 
-# --- 1. DB-IP (no key): layout read by fwconfig --------------------------------
+# --- 1. DB-IP (sin clave): diseño leído por fwconfig --------------------------------
 run dbip
 D=$R/GeoIP/$CSV
-# The package's GeoIP-GeoLite-data symlink: replaced, its target untouched.
+# El symlink GeoIP-GeoLite-data del paquete: reemplazado, su destino intacto.
 check "dbip: exit 0" test "$RC" -eq 0
 check "dbip: three CSV files exactly" test "$(ls "$D" | sort | tr '\n' ' ')" = \
     "GeoLite2-Country-Blocks-IPv4.csv GeoLite2-Country-Blocks-IPv6.csv GeoLite2-Country-Locations-en.csv "
@@ -172,7 +172,7 @@ else
     echo "SKIP: fwconfig contract (php or ../security missing)"
 fi
 
-# --- 2. atomic replace of existing data --------------------------------------
+# --- 2. reemplazo atómico de datos existentes --------------------------------------
 R=$T/replace
 mkdir -p "$R/GeoIP/$CSV"
 echo old >"$R/GeoIP/$CSV/stale.csv"
@@ -186,7 +186,7 @@ check "replace: new directory inode" test "$(stat -c %i "$R/GeoIP/$CSV")" != "$i
 check "replace: GeoIP.dat symlink replaced by a file" bash -c "[[ -f '$R/GeoIP/GeoIP.dat' && ! -L '$R/GeoIP/GeoIP.dat' ]]"
 check "replace: symlink target (GeoIP-GeoLite-data) untouched" test "$(cat "$R/GeoIP/GeoLiteCountry.dat")" = frozen
 
-# Same with a coreutils mv without --exchange (two-rename fallback).
+# Lo mismo con un mv de coreutils sin --exchange (alternativa de dos renombrados).
 mkdir -p "$T/oldmv"
 printf '#!/bin/bash\nfor a; do [[ $a == --exchange ]] && { echo "mv: unrecognized option" >&2; exit 1; }; done\nexec %s "$@"\n' \
     "$(command -v mv)" >"$T/oldmv/mv"
@@ -200,7 +200,7 @@ refute "replace (no mv --exchange): stale file gone" test -e "$R/GeoIP/$CSV/stal
 check "replace (no mv --exchange): new data in place" grep -q '^1.0.0.0/24,' "$R/GeoIP/$CSV/GeoLite2-Country-Blocks-IPv4.csv"
 check "replace (no mv --exchange): no work directory left" test -z "$(ls -A "$R/GeoIP" | grep -v -e "^$CSV\$" -e '^GeoIP.dat$')"
 
-# --- 3. download failure keeps the data and notifies once --------------------
+# --- 3. un fallo de descarga conserva los datos y notifica una vez --------------------
 R=$T/fail
 mkdir -p "$R/GeoIP/$CSV"
 echo keep >"$R/GeoIP/$CSV/GeoLite2-Country-Locations-en.csv"
@@ -216,7 +216,7 @@ env FAKE="$R" FIX="$FIX" GOOD_KEY="$KEY" FAKE_CURL_FAIL=db-ip.com \
     ISSABEL_GEOIP_NOTIFY="$T/bin/issabel-notification" bash "$UPDATE" >/dev/null 2>&1
 check "fail: same error notified only once" test "$(wc -l <"$R/notify.log")" -eq 1
 
-# Too few networks (truncated download): nothing installed.
+# Muy pocas redes (descarga truncada): no se instala nada.
 R=$T/short
 mkdir -p "$R/GeoIP/$CSV"
 echo keep >"$R/GeoIP/$CSV/GeoLite2-Country-Locations-en.csv"
@@ -225,13 +225,13 @@ check "short: exit 1" test "$RC" -eq 1
 check "short: existing data untouched" test "$(cat "$R/GeoIP/$CSV/GeoLite2-Country-Locations-en.csv")" = keep
 check "short: reported" grep -q 'Downloaded country data is incomplete' "$R/out"
 
-# --- 4. DB-IP file of this month not published yet: last month ---------------
+# --- 4. el archivo DB-IP de este mes aún no publicado: el mes pasado ---------------
 this=$(date -u +%Y-%m)
 run month FAKE_CURL_FAIL="lite-$this"
 check "month: exit 0" test "$RC" -eq 0
 check "month: previous month requested" grep -q "dbip-country-lite-$(date -u -d "$(date -u +%Y-%m-15) -1 month" +%Y-%m).csv.gz" "$R/curl.urls"
 
-# --- 5. MaxMind key: GeoLite2 zip, key never on argv or output ----------------
+# --- 5. clave de MaxMind: zip de GeoLite2, la clave nunca en argv ni en la salida ----------------
 R=$T/maxmind; mkdir -p "$R"
 printf 'LICENSE_KEY=%s\n' "$KEY" >"$R/key.conf"
 KEYCONF=$R/key.conf run maxmind
@@ -246,7 +246,7 @@ refute "maxmind: key not in the updater output" grep -q "$KEY" "$R/out"
 refute "maxmind: DB-IP not downloaded" grep -q db-ip.com "$R/curl.urls"
 check "maxmind: legacy CSV from GeoLite2" grep -qx '"3.0.0.0","3.1.255.255","50331648","50462719","US","United States"' "$R/legacy-v4.csv"
 
-# --- 6. MaxMind rejects the key: DB-IP fallback, failure reported -------------
+# --- 6. MaxMind rechaza la clave: alternativa DB-IP, fallo informado -------------
 R=$T/badkey; mkdir -p "$R"
 printf 'LICENSE_KEY=%s\n' "WRONGwrong1234567890" >"$R/key.conf"
 KEYCONF=$R/key.conf run badkey

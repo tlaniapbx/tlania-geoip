@@ -1,33 +1,33 @@
 #!/bin/bash
 #
-# issabel-geoip-update: refresh the GeoIP country data of Issabel.
-# Run by issabel-geoip-update.service (timer); safe to run by hand as root.
+# issabel-geoip-update: actualiza los datos de países GeoIP de Issabel.
+# Lo ejecuta issabel-geoip-update.service (timer); es seguro ejecutarlo a mano como root.
 #
 # Sources:
-#   - MaxMind GeoLite2-Country-CSV when /etc/geoip_key.conf holds a valid
-#     LICENSE_KEY (https://www.maxmind.com); the key reaches curl through its
-#     configuration on stdin, never on the command line.
-#   - Otherwise (or when the MaxMind download fails) the keyless DB-IP
-#     "IP to Country Lite" CSV (https://db-ip.com, CC BY 4.0) plus the
-#     GeoNames countryInfo.txt, converted to the GeoLite2 layout.
+#   - GeoLite2-Country-CSV de MaxMind cuando /etc/geoip_key.conf contiene una
+#     LICENSE_KEY válida (https://www.maxmind.com); la clave llega a curl mediante su
+#     configuración por stdin, nunca en la línea de comandos.
+#   - En caso contrario (o cuando falla la descarga de MaxMind) el CSV sin clave de DB-IP
+#     "IP to Country Lite" (https://db-ip.com, CC BY 4.0) más el
+#     countryInfo.txt de GeoNames, convertidos al formato de GeoLite2.
 #
-# Results, each installed with rename(2) so readers never see a partial file:
+# Resultados, cada uno instalado con rename(2) para que los lectores nunca vean un archivo parcial:
 #   /usr/share/GeoIP/GeoLite2-Country-CSV/GeoLite2-Country-Locations-en.csv
 #   /usr/share/GeoIP/GeoLite2-Country-CSV/GeoLite2-Country-Blocks-IPv4.csv
 #   /usr/share/GeoIP/GeoLite2-Country-CSV/GeoLite2-Country-Blocks-IPv6.csv
-#       (country filtering in the firewall: security's fwconfig)
+#       (filtrado por país en el firewall: fwconfig de security)
 #   /usr/share/GeoIP/GeoIP.dat
-#       (legacy IPv4 country database for geoiplookup and php-pecl-geoip;
-#        GeoIP-GeoLite-data only creates it as a symlink when it is absent)
+#       (base de datos de países IPv4 heredada para geoiplookup y php-pecl-geoip;
+#        GeoIP-GeoLite-data solo la crea como symlink cuando no existe)
 #
-# Work files live in a private (0700) mktemp directory inside
-# /usr/share/GeoIP, removed on exit. Failures are reported on stderr (the
-# journal) and once per distinct message as an Issabel notification.
+# Los archivos de trabajo viven en un directorio mktemp privado (0700) dentro de
+# /usr/share/GeoIP, eliminado al salir. Los fallos se informan en stderr (el
+# journal) y una vez por cada mensaje distinto como notificación de Issabel.
 
 set -euo pipefail
 umask 077
 
-# Test hooks: the unit never sets these.
+# Ganchos de prueba: la unidad nunca los establece.
 DATADIR=${ISSABEL_GEOIP_DATADIR:-/usr/share/GeoIP}
 KEY_CONF=${ISSABEL_GEOIP_KEY_CONF:-/etc/geoip_key.conf}
 LIBEXEC=${ISSABEL_GEOIP_LIBEXEC:-/usr/libexec/issabel-geoip}
@@ -51,8 +51,8 @@ warned=0
 
 log() { echo "issabel-geoip-update: $*" >&2; }
 
-# Issabel notification (dashboard), once per distinct message. It runs as
-# asterisk, the owner of acl.db; missing framework or runuser is not an error.
+# Notificación de Issabel (dashboard), una vez por cada mensaje distinto. Se ejecuta como
+# asterisk, el propietario de acl.db; la ausencia del framework o de runuser no es un error.
 notify() {
     local msg=$1 last=''
     [[ -r $STATE_DIR/last-error ]] && last=$(<"$STATE_DIR/last-error")
@@ -70,7 +70,7 @@ fail() { log "$1"; notify "$1"; exit 1; }
 # fetch URL OUTPUT
 fetch() { "$CURL" "${CURL_OPTS[@]}" --output "$2" -- "$1"; }
 
-# key=the stored MaxMind key (same rule as security's manage_geoip_key), or "".
+# key=la clave de MaxMind almacenada (misma regla que manage_geoip_key de security), o "".
 read_key() {
     local line
     key=''
@@ -85,10 +85,10 @@ read_key() {
     return 0
 }
 
-# from_maxmind KEY DIR: GeoLite2-Country-CSV zip -> the three CSV files.
+# from_maxmind KEY DIR: zip de GeoLite2-Country-CSV -> los tres archivos CSV.
 from_maxmind() {
     local key=$1 out=$2 zip=$work/geolite2.zip member name re
-    # The key travels in curl's configuration on stdin (printf is a builtin).
+    # La clave viaja en la configuración de curl por stdin (printf es un builtin).
     if ! printf 'url = "%s%s"\n' "$MAXMIND_URL" "$key" |
             "$CURL" "${CURL_OPTS[@]}" --output "$zip" --config - 2>/dev/null; then
         warn 'GeoIP problem. Unable to download the MaxMind database (invalid license key?), using DB-IP.'
@@ -109,7 +109,7 @@ from_maxmind() {
     rm -f -- "$zip"
 }
 
-# from_dbip DIR: DB-IP lite (this month, else last month) -> GeoLite2 layout.
+# from_dbip DIR: DB-IP lite (este mes, si no el mes pasado) -> formato GeoLite2.
 from_dbip() {
     local out=$1 month ok=0
     for month in "$(date -u +%Y-%m)" "$(date -u -d "$(date -u +%Y-%m-15) -1 month" +%Y-%m)"; do
@@ -132,7 +132,7 @@ from_dbip() {
     rm -f -- "$work/dbip.csv.gz" "$work/dbip.csv"
 }
 
-# check_layout DIR: the headers and size fwconfig needs.
+# check_layout DIR: las cabeceras y el tamaño que necesita fwconfig.
 check_layout() {
     local dir=$1 loc='' v4='' v6='' lines
     IFS= read -r loc <"$dir/GeoLite2-Country-Locations-en.csv" || return 1
@@ -144,8 +144,8 @@ check_layout() {
     ((lines > MIN_V4_NETWORKS))
 }
 
-# replace_dir NEW TARGET: swap NEW into TARGET. renameat2(RENAME_EXCHANGE)
-# (mv --exchange) is atomic; older coreutils fall back to two renames.
+# replace_dir NEW TARGET: intercambia NEW en TARGET. renameat2(RENAME_EXCHANGE)
+# (mv --exchange) es atómico; los coreutils antiguos recurren a dos renombrados.
 replace_dir() {
     local new=$1 target=$2
     if [[ -d $target && ! -L $target ]] && mv --exchange -T -- "$new" "$target" 2>/dev/null; then
@@ -182,12 +182,12 @@ chmod 0755 -- "$new"
 replace_dir "$new" "$DATADIR/$CSV_DIR" || fail "GeoIP problem. Cannot install $DATADIR/$CSV_DIR"
 log "installed $DATADIR/$CSV_DIR"
 
-# Legacy GeoIP.dat (IPv4 country edition).
+# GeoIP.dat heredado (edición de países IPv4).
 if "$LIBEXEC/geoip-convert" legacy "$DATADIR/$CSV_DIR" >"$work/legacy-v4.csv" &&
         "$LIBEXEC/geoip-csv-to-dat" -o "$work/GeoIP.dat" "$work/legacy-v4.csv" &&
         [[ $(stat -c %s "$work/GeoIP.dat") -gt 1000 ]]; then
     chmod 0644 -- "$work/GeoIP.dat"
-    # rename(2) replaces a GeoIP.dat symlink itself, never its target.
+    # rename(2) reemplaza el propio symlink GeoIP.dat, nunca su destino.
     mv -fT -- "$work/GeoIP.dat" "$DATADIR/GeoIP.dat"
     log "installed $DATADIR/GeoIP.dat"
 else
