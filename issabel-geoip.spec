@@ -1,12 +1,12 @@
 %define modname geoip
 Name: issabel-geoip
 Version: 1.6.12
-Release: 6
+Release: 7
 Summary: Issabel GeoIP country data updater
 
 Group: System Environment/Base
 License: GPLv2
-Url: http://www.issabel.org
+Url: https://github.com/tlaniapbx/tlania-distro
 
 Source0: issabel-%{modname}-%{version}.tar.gz
 
@@ -105,6 +105,9 @@ fi
 %{_presetdir}/90-issabel-geoip.preset
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-7
+- Url points to the Tlania project instead of issabel.org.
+
 * Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-6
 - Timer enabled through a systemd preset and %%systemd_post instead of an
   explicit systemctl enable.
