@@ -78,8 +78,10 @@ refute "%files: no /etc/cron.daily" grep -q 'cron' <<<"$FILES"
 # --- spec: release ---
 release=$(sed -n 's/^Release:[[:space:]]*\([0-9]*\).*/\1/p' "$SPEC")
 check "spec: Release bumped past el8 4 ($release)" test "${release:-0}" -gt 4
-check "spec: %changelog entry for this release" \
-    bash -c "sed -n '/^%changelog/{n;p;q}' '$SPEC' | grep -q -- '- [0-9.]*-$release\$'"
+# full release without %{?dist}: 7.1 on the bridge release (T7.2)
+fullrel=$(sed -n 's/^Release:[[:space:]]*\([0-9.]*[0-9]\).*/\1/p' "$SPEC")
+check "spec: %changelog entry for this release ($fullrel)" \
+    bash -c "sed -n '/^%changelog/{n;p;q}' '$SPEC' | grep -q -- '- [0-9.]*-${fullrel//./\\.}\$'"
 
 # --- units ---
 check "service: Type=oneshot" grep -qx 'Type=oneshot' "$SERVICE"

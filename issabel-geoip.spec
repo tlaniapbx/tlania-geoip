@@ -1,7 +1,7 @@
 %define modname geoip
 Name: issabel-geoip
 Version: 1.6.12
-Release: 7
+Release: 7.1
 Summary: Issabel GeoIP country data updater
 
 Group: System Environment/Base
@@ -93,6 +93,9 @@ if [ $1 -eq 1 ] ; then
 fi
 
 %preun
+# Tlania bridge (T7.2): skip the uninstall actions while tlania-migrate-from-issabel --prepare
+# marks the move to the tlania-* package that obsoletes this one (it keeps this state)
+[ -e /var/lib/tlania/migrating ] && exit 0
 %systemd_preun issabel-geoip-update.timer issabel-geoip-update.service
 
 %postun
@@ -114,6 +117,12 @@ fi
 %{_presetdir}/90-issabel-geoip.preset
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-7.1
+- Bridge release before the move to Tlania 0.1.0 alpha: while
+  /var/lib/tlania/migrating exists (tlania-migrate-from-issabel --prepare)
+  %%preun keeps issabel-geoip-update.timer enabled
+  when the tlania-* package obsoletes this one. A plain erase still cleans up.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-7
 - geoip-csv-to-dat is linked statically with the bundled libGeoIP 1.6.12
   (geoip-api-c-main): AlmaLinux 10 and EPEL 10 have no GeoIP/GeoIP-devel, so
