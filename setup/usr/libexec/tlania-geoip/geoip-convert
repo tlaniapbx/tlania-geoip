@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Country data converters for issabel-geoip-update.
+"""Country data converters for tlania-geoip-update.
 
   geoip-convert dbip --dbip FILE --countryinfo FILE --out DIR
       Convert the DB-IP "IP to Country Lite" CSV (start_ip,end_ip,country

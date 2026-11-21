@@ -13,7 +13,7 @@ Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.a
 GeoIP
 ----
 
-Datos de geolocalización por país para Issabel: las reglas por país del firewall (módulo de
+Datos de geolocalización por país para Tlania: las reglas por país del firewall (módulo de
 seguridad), `geoiplookup` y `php-pecl-geoip` (país de las direcciones bloqueadas por Fail2Ban).
 Los datos vienen de MaxMind GeoLite2 cuando hay una licencia en `/etc/geoip_key.conf`, o de la
 base gratuita y sin clave de DB-IP ("IP to Country Lite", CC BY 4.0) en caso contrario.
@@ -29,7 +29,7 @@ que lee los datos que este paquete genera.
   `php-pecl-geoip` de Remi. El paquete deja de proveer o reemplazar `GeoIP`; ahora solo actualiza
   los datos y el subpaquete `-devel` se retira. Solo compila `geoip-csv-to-dat` contra
   `GeoIP-devel` para escribir el `GeoIP.dat` heredado.
-- **Actualización:** un temporizador de systemd (`issabel-geoip-update.timer`, diario con retardo
+- **Actualización:** un temporizador de systemd (`tlania-geoip-update.timer`, diario con retardo
   aleatorio; la primera vez dentro de unas 4 horas después de instalar o arrancar) reemplaza el cron diario.
   El `%post` ya no descarga nada.
 - **Datos generados** (cada uno instalado con `rename(2)`, sin estados intermedios):
@@ -40,15 +40,15 @@ que lee los datos que este paquete genera.
   - `/usr/share/GeoIP/GeoIP.dat` (IPv4, formato heredado) para `geoiplookup` y
     `php-pecl-geoip`. `GeoIP-GeoLite-data` solo crea ese archivo como enlace a sus datos de 2018
     cuando no existe, así que el paquete no pisa archivos de otro RPM. No se genera
-    `GeoIPv6.dat` (pertenece a `GeoIP-GeoLite-data-extra` y nada de Issabel lo usa).
+    `GeoIPv6.dat` (pertenece a `GeoIP-GeoLite-data-extra` y nada de Tlania lo usa).
   - Se eliminó la generación de datos para `xt_geoip` (xtables-addons no existe en EL10; el
     firewall usa nftables).
-- **Seguridad:** el actualizador (`/usr/libexec/issabel-geoip/geoip-update`) usa un directorio
+- **Seguridad:** el actualizador (`/usr/libexec/tlania-geoip/geoip-update`) usa un directorio
   de trabajo privado creado con `mktemp -d` (nada fijo en `/tmp`), solo descarga por https con
   tiempos límite y la clave de MaxMind nunca aparece en la línea de comandos (va a `curl` por
   stdin). El servicio corre con `ProtectSystem=strict` y solo escribe en `/usr/share/GeoIP`.
-  Los errores van al journal y, una sola vez por mensaje, a las notificaciones de Issabel
-  (`issabel-notification` como `asterisk`, sin SQL desde el script).
+  Los errores van al journal y, una sola vez por mensaje, a las notificaciones de Tlania
+  (`tlania-notification` como `asterisk`, sin SQL desde el script).
 
 **Pruebas:** `bash tests/update_test.sh` (curl falso con datos de ejemplo; comprueba el formato
 contra el `fwconfig` del fork `security` cuando está al lado) y `bash tests/packaging_test.sh`.

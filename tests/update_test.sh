@@ -1,14 +1,14 @@
 #!/bin/bash
-# Pruebas funcionales de /usr/libexec/issabel-geoip/geoip-update con un curl simulado
+# Pruebas funcionales de /usr/libexec/tlania-geoip/geoip-update con un curl simulado
 # que sirve fixtures, un geoip-csv-to-dat simulado y un runuser/notification simulados.
 # Verifica el diseño de la salida frente a lo que lee fwconfig de security.
 # Uso: bash tests/update_test.sh   (termina con 1 ante cualquier FAIL; necesita python3, gzip)
 set -u
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-UPDATE=$REPO/setup/usr/libexec/issabel-geoip/geoip-update
-CONVERT=$REPO/setup/usr/libexec/issabel-geoip/geoip-convert
-FWCONFIG=${FWCONFIG:-$REPO/../tlania-security/setup/usr/share/issabel/privileged/fwconfig}
+UPDATE=$REPO/setup/usr/libexec/tlania-geoip/geoip-update
+CONVERT=$REPO/setup/usr/libexec/tlania-geoip/geoip-convert
+FWCONFIG=${FWCONFIG:-$REPO/../tlania-security/setup/usr/share/tlania/privileged/fwconfig}
 KEY=abcdEFGH1234567890_key
 
 fails=0
@@ -96,7 +96,7 @@ cat >"$T/bin/runuser" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$*" >>"$FAKE/notify.log"
 EOF
-printf '#!/bin/bash\nexit 0\n' >"$T/bin/issabel-notification"
+printf '#!/bin/bash\nexit 0\n' >"$T/bin/tlania-notification"
 cat >"$T/libexec/geoip-csv-to-dat" <<'EOF'
 #!/bin/bash
 [[ $1 == -o ]] || exit 64
@@ -113,10 +113,10 @@ run() {
     mkdir -p "$R/GeoIP" "$R/state" "$R/tmp"
     : >"$R/curl.argv"; : >"$R/curl.urls"
     env FAKE="$R" FIX="$FIX" GOOD_KEY="$KEY" TMPDIR="$R/tmp" \
-        ISSABEL_GEOIP_DATADIR="$R/GeoIP" ISSABEL_GEOIP_KEY_CONF="${KEYCONF:-$R/nokey.conf}" \
-        ISSABEL_GEOIP_LIBEXEC="$T/libexec" ISSABEL_GEOIP_STATE_DIR="$R/state" \
-        ISSABEL_GEOIP_CURL="$T/bin/curl" ISSABEL_GEOIP_RUNUSER="$T/bin/runuser" \
-        ISSABEL_GEOIP_NOTIFY="$T/bin/issabel-notification" ISSABEL_GEOIP_MIN_V4=1 \
+        TLANIA_GEOIP_DATADIR="$R/GeoIP" TLANIA_GEOIP_KEY_CONF="${KEYCONF:-$R/nokey.conf}" \
+        TLANIA_GEOIP_LIBEXEC="$T/libexec" TLANIA_GEOIP_STATE_DIR="$R/state" \
+        TLANIA_GEOIP_CURL="$T/bin/curl" TLANIA_GEOIP_RUNUSER="$T/bin/runuser" \
+        TLANIA_GEOIP_NOTIFY="$T/bin/tlania-notification" TLANIA_GEOIP_MIN_V4=1 \
         "$@" bash "$UPDATE" >"$R/out" 2>&1
     RC=$?
 }
@@ -158,7 +158,7 @@ refute "dbip: no notification on success" test -s "$R/notify.log"
 
 if command -v php >/dev/null 2>&1 && [[ -f $FWCONFIG ]]; then
     out=$(php -r '
-        $GLOBALS["ISSABEL_PRIV_PATHS"] = array("geoip_dir" => $argv[2]);
+        $GLOBALS["TLANIA_PRIV_PATHS"] = array("geoip_dir" => $argv[2]);
         $_SERVER["SCRIPT_FILENAME"] = "/nonexistent";
         require $argv[1];
         $f = fw_geoip_files();
@@ -207,20 +207,20 @@ echo keep >"$R/GeoIP/$CSV/GeoLite2-Country-Locations-en.csv"
 run fail FAKE_CURL_FAIL=db-ip.com
 check "fail: exit 1" test "$RC" -eq 1
 check "fail: existing data untouched" test "$(cat "$R/GeoIP/$CSV/GeoLite2-Country-Locations-en.csv")" = keep
-check "fail: notification as asterisk" grep -q '^-u asterisk -- .*issabel-notification --level=error --message=GeoIP problem. Unable to download DB-IP database.$' "$R/notify.log"
+check "fail: notification as asterisk" grep -q '^-u asterisk -- .*tlania-notification --level=error --message=GeoIP problem. Unable to download DB-IP database.$' "$R/notify.log"
 check "fail: no work directory left" test "$(ls -A "$R/GeoIP")" = "$CSV"
 env FAKE="$R" FIX="$FIX" GOOD_KEY="$KEY" FAKE_CURL_FAIL=db-ip.com \
-    ISSABEL_GEOIP_DATADIR="$R/GeoIP" ISSABEL_GEOIP_KEY_CONF="$R/nokey.conf" \
-    ISSABEL_GEOIP_LIBEXEC="$T/libexec" ISSABEL_GEOIP_STATE_DIR="$R/state" \
-    ISSABEL_GEOIP_CURL="$T/bin/curl" ISSABEL_GEOIP_RUNUSER="$T/bin/runuser" \
-    ISSABEL_GEOIP_NOTIFY="$T/bin/issabel-notification" bash "$UPDATE" >/dev/null 2>&1
+    TLANIA_GEOIP_DATADIR="$R/GeoIP" TLANIA_GEOIP_KEY_CONF="$R/nokey.conf" \
+    TLANIA_GEOIP_LIBEXEC="$T/libexec" TLANIA_GEOIP_STATE_DIR="$R/state" \
+    TLANIA_GEOIP_CURL="$T/bin/curl" TLANIA_GEOIP_RUNUSER="$T/bin/runuser" \
+    TLANIA_GEOIP_NOTIFY="$T/bin/tlania-notification" bash "$UPDATE" >/dev/null 2>&1
 check "fail: same error notified only once" test "$(wc -l <"$R/notify.log")" -eq 1
 
 # Muy pocas redes (descarga truncada): no se instala nada.
 R=$T/short
 mkdir -p "$R/GeoIP/$CSV"
 echo keep >"$R/GeoIP/$CSV/GeoLite2-Country-Locations-en.csv"
-run short ISSABEL_GEOIP_MIN_V4=100000
+run short TLANIA_GEOIP_MIN_V4=100000
 check "short: exit 1" test "$RC" -eq 1
 check "short: existing data untouched" test "$(cat "$R/GeoIP/$CSV/GeoLite2-Country-Locations-en.csv")" = keep
 check "short: reported" grep -q 'Downloaded country data is incomplete' "$R/out"

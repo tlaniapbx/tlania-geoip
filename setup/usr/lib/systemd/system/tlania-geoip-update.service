@@ -1,20 +1,20 @@
 [Unit]
-Description=Update the Issabel GeoIP country data (DB-IP lite or MaxMind GeoLite2)
+Description=Update the Tlania GeoIP country data (DB-IP lite or MaxMind GeoLite2)
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/libexec/issabel-geoip/geoip-update
+ExecStart=/usr/libexec/tlania-geoip/geoip-update
 Nice=10
 IOSchedulingClass=idle
 TimeoutStartSec=30min
 # Escribe solo los datos GeoIP, su estado (último error notificado) y, mediante
-# issabel-notification como asterisk, la tabla de notificaciones en acl.db.
+# tlania-notification como asterisk, la tabla de notificaciones en acl.db.
 PrivateTmp=yes
 ProtectSystem=strict
 ReadWritePaths=/usr/share/GeoIP -/var/www/db
-StateDirectory=issabel-geoip
+StateDirectory=tlania-geoip
 StateDirectoryMode=0700
 ProtectHome=yes
 NoNewPrivileges=yes

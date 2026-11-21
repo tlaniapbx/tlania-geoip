@@ -1,15 +1,15 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado de issabel-geoip en EL10 (AlmaLinux 10, GeoIP de Remi).
+# Comprobaciones estáticas de empaquetado de tlania-geoip en EL10 (AlmaLinux 10, GeoIP de Remi).
 # Uso: bash tests/packaging_test.sh   (termina con 1 ante cualquier FAIL)
 #        SPEC=/path/to/other.spec bash tests/packaging_test.sh   (ejecución RED)
 set -u
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-SPEC=${SPEC:-$REPO/issabel-geoip.spec}
+SPEC=${SPEC:-$REPO/tlania-geoip.spec}
 UNITS=$REPO/setup/usr/lib/systemd/system
-SERVICE=$UNITS/issabel-geoip-update.service
-TIMER=$UNITS/issabel-geoip-update.timer
-LIBEXEC=$REPO/setup/usr/libexec/issabel-geoip
+SERVICE=$UNITS/tlania-geoip-update.service
+TIMER=$UNITS/tlania-geoip-update.timer
+LIBEXEC=$REPO/setup/usr/libexec/tlania-geoip
 
 fails=0
 pass() { echo "PASS: $*"; }
@@ -56,21 +56,21 @@ check "spec: BuildRequires systemd-rpm-macros" grep -Eq '^BuildRequires:[[:space
 refute "spec: no /tmp paths" grep -q '/tmp' <<<"$BODY"
 refute "spec: no cron job" grep -q 'cron' <<<"$BODY"
 refute "spec: no download or update run in scriptlets" \
-    grep -Eq '^[^#]*(curl|wget|geoip_update\.sh|/issabel-geoip/geoip-update|systemctl[[:space:]]+start[[:space:]]+[^ ]*\.service)' <<<"$SCRIPTS"
+    grep -Eq '^[^#]*(curl|wget|geoip_update\.sh|/tlania-geoip/geoip-update|systemctl[[:space:]]+start[[:space:]]+[^ ]*\.service)' <<<"$SCRIPTS"
 refute "spec: no service started in scriptlets (only the timer)" grep -Eq 'systemctl[[:space:]]+(start|restart)[[:space:]]+[^ ]*\.service' <<<"$SCRIPTS"
-check "spec: %systemd_post on the timer" grep -q '^%systemd_post issabel-geoip-update.timer' <<<"$SCRIPTS"
-check "spec: %systemd_preun on timer and service" grep -q '^%systemd_preun issabel-geoip-update.timer issabel-geoip-update.service' <<<"$SCRIPTS"
-check "spec: %systemd_postun_with_restart on the timer" grep -q '^%systemd_postun_with_restart issabel-geoip-update.timer' <<<"$SCRIPTS"
+check "spec: %systemd_post on the timer" grep -q '^%systemd_post tlania-geoip-update.timer' <<<"$SCRIPTS"
+check "spec: %systemd_preun on timer and service" grep -q '^%systemd_preun tlania-geoip-update.timer tlania-geoip-update.service' <<<"$SCRIPTS"
+check "spec: %systemd_postun_with_restart on the timer" grep -q '^%systemd_postun_with_restart tlania-geoip-update.timer' <<<"$SCRIPTS"
 check "spec: timer started only when systemd runs" grep -q 'if \[ -d /run/systemd/system \]' <<<"$SCRIPTS"
 refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq '%\{(VERSION|RELEASE|NAME)\}' <<<"$SCRIPTS"
 
 # --- spec: %install / %files ---
-check "%install: units in %{_unitdir}" grep -q '%{buildroot}%{_unitdir}/issabel-geoip-update.timer' <<<"$INSTALL"
-check "%files: service unit" grep -qx '%{_unitdir}/issabel-geoip-update.service' <<<"$FILES"
-check "%files: timer unit" grep -qx '%{_unitdir}/issabel-geoip-update.timer' <<<"$FILES"
-check "%files: updater in libexec" grep -qx '%{_libexecdir}/issabel-geoip/geoip-update' <<<"$FILES"
-check "%files: converter in libexec" grep -qx '%{_libexecdir}/issabel-geoip/geoip-convert' <<<"$FILES"
-check "%files: geoip-csv-to-dat in libexec" grep -qx '%{_libexecdir}/issabel-geoip/geoip-csv-to-dat' <<<"$FILES"
+check "%install: units in %{_unitdir}" grep -q '%{buildroot}%{_unitdir}/tlania-geoip-update.timer' <<<"$INSTALL"
+check "%files: service unit" grep -qx '%{_unitdir}/tlania-geoip-update.service' <<<"$FILES"
+check "%files: timer unit" grep -qx '%{_unitdir}/tlania-geoip-update.timer' <<<"$FILES"
+check "%files: updater in libexec" grep -qx '%{_libexecdir}/tlania-geoip/geoip-update' <<<"$FILES"
+check "%files: converter in libexec" grep -qx '%{_libexecdir}/tlania-geoip/geoip-convert' <<<"$FILES"
+check "%files: geoip-csv-to-dat in libexec" grep -qx '%{_libexecdir}/tlania-geoip/geoip-csv-to-dat' <<<"$FILES"
 refute "%files: no GeoIP library, headers or geoiplookup" grep -Eq 'libGeoIP|GeoIP\.h|geoiplookup|_includedir' <<<"$FILES"
 refute "%files: does not own the updated data (GeoIP.dat, GeoLite2 CSV)" grep -Eq 'GeoIP(v6)?\.dat|GeoIP-initial|GeoLite2' <<<"$FILES"
 refute "%files: no /etc/cron.daily" grep -q 'cron' <<<"$FILES"
@@ -83,13 +83,13 @@ check "spec: %changelog entry for this release" \
 
 # --- units ---
 check "service: Type=oneshot" grep -qx 'Type=oneshot' "$SERVICE"
-check "service: runs the libexec updater" grep -qx 'ExecStart=/usr/libexec/issabel-geoip/geoip-update' "$SERVICE"
+check "service: runs the libexec updater" grep -qx 'ExecStart=/usr/libexec/tlania-geoip/geoip-update' "$SERVICE"
 check "service: PrivateTmp" grep -qx 'PrivateTmp=yes' "$SERVICE"
 check "service: ProtectSystem=strict" grep -qx 'ProtectSystem=strict' "$SERVICE"
 check "service: writes only /usr/share/GeoIP (and acl.db)" grep -qx 'ReadWritePaths=/usr/share/GeoIP -/var/www/db' "$SERVICE"
 check "service: NoNewPrivileges" grep -qx 'NoNewPrivileges=yes' "$SERVICE"
 check "service: after network-online" grep -qx 'After=network-online.target' "$SERVICE"
-check "spec: timer enabled through a preset" grep -q '%{_presetdir}/90-issabel-geoip.preset' "$SPEC"
+check "spec: timer enabled through a preset" grep -q '%{_presetdir}/90-tlania-geoip.preset' "$SPEC"
 refute "spec: no explicit systemctl enable (preset policy)" bash -c "sed '/^%changelog/,\$d' '$SPEC' | grep -q 'systemctl enable'"
 refute "service: not enabled by itself (timer driven)" grep -q '^\[Install\]' "$SERVICE"
 check "timer: daily" grep -qx 'OnCalendar=daily' "$TIMER"
@@ -99,10 +99,10 @@ check "timer: first run after activation" grep -Eq '^OnActiveSec=' "$TIMER"
 check "timer: WantedBy timers.target" grep -qx 'WantedBy=timers.target' "$TIMER"
 if command -v systemd-analyze >/dev/null 2>&1 && [[ -f $SERVICE && -f $TIMER ]]; then
     V=$(mktemp -d)
-    sed "s|^ExecStart=/usr/libexec/issabel-geoip/|ExecStart=$LIBEXEC/|" "$SERVICE" >"$V/issabel-geoip-update.service"
+    sed "s|^ExecStart=/usr/libexec/tlania-geoip/|ExecStart=$LIBEXEC/|" "$SERVICE" >"$V/tlania-geoip-update.service"
     cp "$TIMER" "$V/"
     check "units: systemd-analyze verify" systemd-analyze verify --man=no \
-        "$V/issabel-geoip-update.service" "$V/issabel-geoip-update.timer"
+        "$V/tlania-geoip-update.service" "$V/tlania-geoip-update.timer"
     rm -rf -- "$V"
 else
     echo "SKIP: systemd-analyze verify"

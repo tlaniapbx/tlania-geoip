@@ -1,14 +1,14 @@
 %define modname geoip
-Name: issabel-geoip
+Name: tlania-geoip
 Version: 1.6.12
 Release: 7
-Summary: Issabel GeoIP country data updater
+Summary: Tlania GeoIP country data updater
 
 Group: System Environment/Base
 License: GPL-2.0-or-later AND LGPL-2.1-or-later
 Url: https://github.com/tlaniapbx/tlania-distro
 
-Source0: issabel-%{modname}-%{version}.tar.gz
+Source0: tlania-%{modname}-%{version}.tar.gz
 
 # La biblioteca C GeoIP, geoiplookup y los datos heredados congelados de GeoLite vienen
 # de los paquetes de la distribución (Remi: GeoIP, GeoIP-devel,
@@ -33,11 +33,11 @@ Requires: util-linux
 # geoip-convert
 Requires: python3
 %{?systemd_requires}
-# Notificaciones de fallo en el dashboard (issabel-notification); opcional.
-Recommends: issabel-framework
+# Notificaciones de fallo en el dashboard (tlania-notification); opcional.
+Recommends: tlania-framework
 
 %description
-Keeps the GeoIP country data of Issabel up to date through a systemd timer:
+Keeps the GeoIP country data of Tlania up to date through a systemd timer:
 the GeoLite2-Country-CSV files used by the firewall country rules
 (/usr/share/GeoIP/GeoLite2-Country-CSV) and the legacy GeoIP.dat read by
 geoiplookup and php-pecl-geoip. Data comes from MaxMind GeoLite2 when a
@@ -67,37 +67,37 @@ g++ %{build_cxxflags} %{build_ldflags} -I$L -o geoip-csv-to-dat geoip-csv-to-dat
 %install
 rm -rf %{buildroot}
 install -d -m 0755 %{buildroot}%{_datadir}/GeoIP
-install -D -m 0755 setup/usr/libexec/issabel-geoip/geoip-update \
-    %{buildroot}%{_libexecdir}/issabel-geoip/geoip-update
-install -D -m 0755 setup/usr/libexec/issabel-geoip/geoip-convert \
-    %{buildroot}%{_libexecdir}/issabel-geoip/geoip-convert
+install -D -m 0755 setup/usr/libexec/tlania-geoip/geoip-update \
+    %{buildroot}%{_libexecdir}/tlania-geoip/geoip-update
+install -D -m 0755 setup/usr/libexec/tlania-geoip/geoip-convert \
+    %{buildroot}%{_libexecdir}/tlania-geoip/geoip-convert
 install -D -m 0755 geoip-csv-to-dat \
-    %{buildroot}%{_libexecdir}/issabel-geoip/geoip-csv-to-dat
-install -D -m 0644 setup/usr/lib/systemd/system/issabel-geoip-update.service \
-    %{buildroot}%{_unitdir}/issabel-geoip-update.service
-install -D -m 0644 setup/usr/lib/systemd/system/issabel-geoip-update.timer \
-    %{buildroot}%{_unitdir}/issabel-geoip-update.timer
-install -D -m 0644 setup/usr/lib/systemd/system-preset/90-issabel-geoip.preset \
-    %{buildroot}%{_presetdir}/90-issabel-geoip.preset
+    %{buildroot}%{_libexecdir}/tlania-geoip/geoip-csv-to-dat
+install -D -m 0644 setup/usr/lib/systemd/system/tlania-geoip-update.service \
+    %{buildroot}%{_unitdir}/tlania-geoip-update.service
+install -D -m 0644 setup/usr/lib/systemd/system/tlania-geoip-update.timer \
+    %{buildroot}%{_unitdir}/tlania-geoip-update.timer
+install -D -m 0644 setup/usr/lib/systemd/system-preset/90-tlania-geoip.preset \
+    %{buildroot}%{_presetdir}/90-tlania-geoip.preset
 
 %post
-%systemd_post issabel-geoip-update.timer
+%systemd_post tlania-geoip-update.timer
 # Aquí no se descarga nada: el timer ejecuta la primera actualización dentro de unas
 # 4 horas tras iniciarse (RandomizedDelaySec también retrasa OnActiveSec); se inicia
 # ya cuando systemd está en ejecución, si no en el siguiente arranque.
-# (%%systemd_post habilita el timer mediante 90-issabel-geoip.preset)
+# (%%systemd_post habilita el timer mediante 90-tlania-geoip.preset)
 if [ $1 -eq 1 ] ; then
     if [ -d /run/systemd/system ] ; then
-        systemctl start issabel-geoip-update.timer >/dev/null 2>&1 || :
+        systemctl start tlania-geoip-update.timer >/dev/null 2>&1 || :
     fi
 fi
 
 %preun
-%systemd_preun issabel-geoip-update.timer issabel-geoip-update.service
+%systemd_preun tlania-geoip-update.timer tlania-geoip-update.service
 
 %postun
-%systemd_postun_with_restart issabel-geoip-update.timer
-%systemd_postun issabel-geoip-update.service
+%systemd_postun_with_restart tlania-geoip-update.timer
+%systemd_postun tlania-geoip-update.service
 
 %files
 %defattr(-, root, root, -)
@@ -105,13 +105,13 @@ fi
 # Compartido con GeoIP-GeoLite-data. Los archivos de datos escritos por el timer
 # (GeoLite2-Country-CSV/, GeoIP.dat) no pertenecen a ningún paquete.
 %dir %{_datadir}/GeoIP
-%dir %{_libexecdir}/issabel-geoip
-%{_libexecdir}/issabel-geoip/geoip-update
-%{_libexecdir}/issabel-geoip/geoip-convert
-%{_libexecdir}/issabel-geoip/geoip-csv-to-dat
-%{_unitdir}/issabel-geoip-update.service
-%{_unitdir}/issabel-geoip-update.timer
-%{_presetdir}/90-issabel-geoip.preset
+%dir %{_libexecdir}/tlania-geoip
+%{_libexecdir}/tlania-geoip/geoip-update
+%{_libexecdir}/tlania-geoip/geoip-convert
+%{_libexecdir}/tlania-geoip/geoip-csv-to-dat
+%{_unitdir}/tlania-geoip-update.service
+%{_unitdir}/tlania-geoip-update.timer
+%{_presetdir}/90-tlania-geoip.preset
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-7

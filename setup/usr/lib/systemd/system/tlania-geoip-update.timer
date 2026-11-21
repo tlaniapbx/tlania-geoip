@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily update of the Issabel GeoIP country data
+Description=Daily update of the Tlania GeoIP country data
 
 [Timer]
 # Primera ejecución 10 minutos después de iniciar el timer (instalación del paquete o arranque) más
