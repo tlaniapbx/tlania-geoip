@@ -5,7 +5,7 @@ Release: 7
 Summary: Issabel GeoIP country data updater
 
 Group: System Environment/Base
-License: GPLv2
+License: GPL-2.0-or-later AND LGPL-2.1-or-later
 Url: https://github.com/tlaniapbx/tlania-distro
 
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -107,6 +107,7 @@ fi
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-7
 - Url points to the Tlania project instead of issabel.org.
+- License tag in SPDX form (GPL-2.0-or-later AND LGPL-2.1-or-later), matching the license texts and source headers (license text file added).
 
 * Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-6
 - Timer enabled through a systemd preset and %%systemd_post instead of an
