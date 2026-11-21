@@ -22,19 +22,25 @@ SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\|posttrans\)\b/,/^%files/p' "$SP
 FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC" | grep -v '^#')
 INSTALL=$(sed -n '/^%install/,/^%\(post\|files\)/p' "$SPEC")
 
-# --- spec: sin biblioteca GeoIP incluida ---
-refute "spec: does not build the bundled C library (bootstrap/%configure)" \
-    grep -Eq '^[^#]*(\./bootstrap|%configure|geoip-api-c-main)' <<<"$BODY"
+# --- spec: libGeoIP incluida, solo enlazada estáticamente en el conversor ---
+# AlmaLinux 10 y EPEL 10 no traen GeoIP/libGeoIP: el conversor no puede depender de ellos.
+refute "spec: does not run autotools on the bundled C library (bootstrap/%configure)" \
+    grep -Eq '^[^#]*(\./bootstrap|%configure)' <<<"$BODY"
+check "spec: compiles the bundled libGeoIP sources into a static archive" \
+    grep -Eq '^[^#]*ar rcs libGeoIP\.a' <<<"$BODY"
+check "spec: links geoip-csv-to-dat against the static archive" \
+    grep -Eq '^g\+\+ .*geoip-csv-to-dat\.cpp libGeoIP\.a$' <<<"$BODY"
+refute "spec: no BuildRequires GeoIP-devel" grep -Eq '^BuildRequires:[[:space:]]*GeoIP-devel' <<<"$BODY"
+refute "spec: no Requires GeoIP (absent from AlmaLinux 10 and EPEL 10)" grep -Eq '^Requires:[[:space:]]*GeoIP([[:space:]]|$)' <<<"$BODY"
+refute "spec: installs no shared libGeoIP" grep -Eq '^[^#]*%\{_libdir\}' <<<"$BODY"
 refute "spec: no autotools/libtool BuildRequires" grep -Eiq '^BuildRequires:.*(autoconf|automake|libtool|zlib-devel)' <<<"$BODY"
 refute "spec: does not Provide GeoIP" grep -Eq '^Provides:[[:space:]]*GeoIP([[:space:]]|-devel|$)' <<<"$BODY"
 refute "spec: does not Obsolete GeoIP" grep -Eq '^Obsoletes:[[:space:]]*GeoIP([[:space:]]|-devel|$)' <<<"$BODY"
 refute "spec: no devel subpackage" grep -Eq '^%package[[:space:]]+devel' <<<"$BODY"
 check "spec: retires issabel-geoip-devel" grep -Eq '^Obsoletes:[[:space:]]*issabel-geoip-devel' <<<"$BODY"
-check "spec: builds geoip-csv-to-dat against GeoIP-devel" grep -Eq '^BuildRequires:[[:space:]]*GeoIP-devel' <<<"$BODY"
-check "spec: links -lGeoIP after the source" grep -Eq '^g\+\+ .*geoip-csv-to-dat\.cpp -lGeoIP$' <<<"$BODY"
 
 # --- spec: dependencias ---
-for dep in GeoIP curl unzip gzip python3 util-linux; do
+for dep in curl unzip gzip python3 util-linux; do
     check "spec: requires $dep" grep -Eq "^Requires:[[:space:]]*$dep([[:space:]]|\$)" <<<"$BODY"
 done
 refute "spec: no wget" grep -Eq '^Requires.*wget' <<<"$BODY"

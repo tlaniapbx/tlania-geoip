@@ -19,11 +19,11 @@ Obsoletes: issabel-geoip-devel < %{version}-%{release}
 
 # geoip-csv-to-dat (escritor del GeoIP.dat heredado) se enlaza con libGeoIP.
 BuildRequires: gcc-c++
-BuildRequires: GeoIP-devel
 BuildRequires: systemd-rpm-macros
 
-# geoiplookup y libGeoIP; GeoIP.dat es lo que leen.
-Requires: GeoIP
+# geoiplookup y php-pecl-geoip (opcionales, de Remi) leen GeoIP.dat; AlmaLinux 10 y
+# EPEL 10 no traen GeoIP, así que no se exige: sin ellos solo se pierde el nombre del país.
+Recommends: GeoIP
 # geoip-update: descargas (https), archivos zip y gzip, runuser
 Requires: curl
 Requires: unzip
@@ -46,14 +46,21 @@ DB-IP country lite database.
 
 %prep
 %setup -q -n %{name}-%{version}
-# El conversor incluye el header empaquetado; compilarlo contra GeoIP-devel.
+# El conversor se enlaza estáticamente con la libGeoIP incluida (geoip-api-c-main),
+# porque AlmaLinux 10 y EPEL 10 no traen GeoIP-devel. No se instala ninguna biblioteca.
 # GCC >= 13 ya no incluye <cstdint> a través de otros headers.
-sed -e 's|#include "./libGeoIP/GeoIP.h"|#include <GeoIP.h>|' \
+sed -e 's|#include "./libGeoIP/GeoIP.h"|#include "GeoIP.h"|' \
     -e 's|^#include <algorithm>$|#include <algorithm>\n#include <cstdint>|' \
     build/4.0/files/geoip-csv-to-dat.cpp > geoip-csv-to-dat.cpp
 
 %build
-g++ %{build_cxxflags} %{build_ldflags} -o geoip-csv-to-dat geoip-csv-to-dat.cpp -lGeoIP
+L=geoip-api-c-main/libGeoIP
+D='-DHAVE_GETTIMEOFDAY -DHAVE_STDINT_H -DHAVE_PREAD -DHAVE_GETHOSTBYNAME_R -DGETHOSTBYNAME_R_RETURNS_INT -DPACKAGE_VERSION=\"1.6.12\" -DGEOIPDATADIR=\"%{_datadir}/GeoIP\"'
+for f in GeoIP GeoIPCity regionName timeZone GeoIP_deprecated; do
+    eval gcc %{build_cflags} $D -I$L -c $L/$f.c -o $f.o
+done
+ar rcs libGeoIP.a GeoIP.o GeoIPCity.o regionName.o timeZone.o GeoIP_deprecated.o
+g++ %{build_cxxflags} %{build_ldflags} -I$L -o geoip-csv-to-dat geoip-csv-to-dat.cpp libGeoIP.a
 
 %install
 rm -rf %{buildroot}
@@ -106,6 +113,10 @@ fi
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-7
+- geoip-csv-to-dat is linked statically with the bundled libGeoIP 1.6.12
+  (geoip-api-c-main): AlmaLinux 10 and EPEL 10 have no GeoIP/GeoIP-devel, so
+  the package no longer Requires GeoIP (now Recommends; only geoiplookup and
+  php-pecl-geoip from Remi read GeoIP.dat). No library is installed.
 - Url points to the Tlania project instead of issabel.org.
 - License tag in SPDX form (GPL-2.0-or-later AND LGPL-2.1-or-later), matching the license texts and source headers (license text file added).
 
