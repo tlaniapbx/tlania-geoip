@@ -8,7 +8,7 @@ set -u
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 UPDATE=$REPO/setup/usr/libexec/issabel-geoip/geoip-update
 CONVERT=$REPO/setup/usr/libexec/issabel-geoip/geoip-convert
-FWCONFIG=${FWCONFIG:-$REPO/../security/setup/usr/share/issabel/privileged/fwconfig}
+FWCONFIG=${FWCONFIG:-$REPO/../tlania-security/setup/usr/share/issabel/privileged/fwconfig}
 KEY=abcdEFGH1234567890_key
 
 fails=0
@@ -169,7 +169,7 @@ if command -v php >/dev/null 2>&1 && [[ -f $FWCONFIG ]]; then
     ' "$FWCONFIG" "$D" 2>&1)
     check "fwconfig: reads the DB-IP output (AU 1 v4, CN 2 v4, JP 1 v6, AU continent OC) [$out]" test "$out" = "1 2 1 OC"
 else
-    echo "SKIP: fwconfig contract (php or ../security missing)"
+    echo "SKIP: fwconfig contract (php or ../tlania-security missing)"
 fi
 
 # --- 2. reemplazo atómico de datos existentes --------------------------------------
