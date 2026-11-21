@@ -32,6 +32,10 @@ check "spec: links geoip-csv-to-dat against the static archive" \
     grep -Eq '^g\+\+ .*geoip-csv-to-dat\.cpp libGeoIP\.a$' <<<"$BODY"
 refute "spec: no BuildRequires GeoIP-devel" grep -Eq '^BuildRequires:[[:space:]]*GeoIP-devel' <<<"$BODY"
 refute "spec: no Requires GeoIP (absent from AlmaLinux 10 and EPEL 10)" grep -Eq '^Requires:[[:space:]]*GeoIP([[:space:]]|$)' <<<"$BODY"
+check "spec: Recommends GeoIP (geoiplookup/php-pecl-geoip from Remi read GeoIP.dat)" \
+    grep -Eq '^Recommends:[[:space:]]*GeoIP[[:space:]]*$' <<<"$BODY"
+refute "spec: compiles without eval (the defines go in a bash array)" grep -Eq '^[^#]*\beval[[:space:]]' <<<"$BODY"
+check "spec: gcc gets the defines as an array" grep -Eq '^[[:space:]]*gcc .*"\$\{D\[@\]\}"' <<<"$BODY"
 refute "spec: installs no shared libGeoIP" grep -Eq '^[^#]*%\{_libdir\}' <<<"$BODY"
 refute "spec: no autotools/libtool BuildRequires" grep -Eiq '^BuildRequires:.*(autoconf|automake|libtool|zlib-devel)' <<<"$BODY"
 refute "spec: does not Provide GeoIP" grep -Eq '^Provides:[[:space:]]*GeoIP([[:space:]]|-devel|$)' <<<"$BODY"

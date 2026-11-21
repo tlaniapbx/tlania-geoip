@@ -55,9 +55,11 @@ sed -e 's|#include "./libGeoIP/GeoIP.h"|#include "GeoIP.h"|' \
 
 %build
 L=geoip-api-c-main/libGeoIP
-D='-DHAVE_GETTIMEOFDAY -DHAVE_STDINT_H -DHAVE_PREAD -DHAVE_GETHOSTBYNAME_R -DGETHOSTBYNAME_R_RETURNS_INT -DPACKAGE_VERSION=\"1.6.12\" -DGEOIPDATADIR=\"%{_datadir}/GeoIP\"'
+# las macros van en un arreglo (sin eval): cada elemento es un argumento de gcc
+D=(-DHAVE_GETTIMEOFDAY -DHAVE_STDINT_H -DHAVE_PREAD -DHAVE_GETHOSTBYNAME_R -DGETHOSTBYNAME_R_RETURNS_INT
+   '-DPACKAGE_VERSION="1.6.12"' '-DGEOIPDATADIR="%{_datadir}/GeoIP"')
 for f in GeoIP GeoIPCity regionName timeZone GeoIP_deprecated; do
-    eval gcc %{build_cflags} $D -I$L -c $L/$f.c -o $f.o
+    gcc %{build_cflags} "${D[@]}" -I$L -c $L/$f.c -o $f.o
 done
 ar rcs libGeoIP.a GeoIP.o GeoIPCity.o regionName.o timeZone.o GeoIP_deprecated.o
 g++ %{build_cxxflags} %{build_ldflags} -I$L -o geoip-csv-to-dat geoip-csv-to-dat.cpp libGeoIP.a
@@ -119,6 +121,8 @@ fi
   php-pecl-geoip from Remi read GeoIP.dat). No library is installed.
 - Url points to the Tlania project instead of issabel.org.
 - License tag in SPDX form (GPL-2.0-or-later AND LGPL-2.1-or-later), matching the license texts and source headers (license text file added).
+- %%build passes the libGeoIP defines to gcc as a bash array instead of
+  eval (same compiler arguments, same objects).
 
 * Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-6
 - Timer enabled through a systemd preset and %%systemd_post instead of an
