@@ -16,7 +16,7 @@ Source0: tlania-%{modname}-%{version}.tar.gz
 # no provee ni obsoleta GeoIP. El subpaquete devel el8 (que
 # proveía GeoIP-devel) queda retirado.
 Obsoletes: issabel-geoip-devel < %{version}-%{release}
-# D5: reemplaza al paquete issabel-geoip en la actualización
+# D5: ruta de actualización desde el paquete con el nombre anterior
 Obsoletes: issabel-geoip < %{version}-%{release}
 Provides: issabel-geoip = %{version}-%{release}
 

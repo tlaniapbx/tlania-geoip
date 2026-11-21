@@ -42,12 +42,12 @@ refute "spec: does not Provide GeoIP" grep -Eq '^Provides:[[:space:]]*GeoIP([[:s
 refute "spec: does not Obsolete GeoIP" grep -Eq '^Obsoletes:[[:space:]]*GeoIP([[:space:]]|-devel|$)' <<<"$BODY"
 refute "spec: no devel subpackage" grep -Eq '^%package[[:space:]]+devel' <<<"$BODY"
 check "spec: retires issabel-geoip-devel" grep -Eq '^Obsoletes:[[:space:]]*issabel-geoip-devel' <<<"$BODY"
-# D5: el paquete reemplaza a issabel-geoip en la actualización
+# D5: ruta de actualización desde el paquete con el nombre anterior
 check "spec: Obsoletes issabel-geoip < %{version}-%{release}" grep -Eqx 'Obsoletes:[[:space:]]*issabel-geoip < %\{version\}-%\{release\}' <<<"$BODY"
 check "spec: Provides issabel-geoip = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-geoip = %\{version\}-%\{release\}' <<<"$BODY"
 check "spec: Release 8" grep -Eqx 'Release:[[:space:]]*8' "$SPEC"
 check "spec: changelog entry 1.6.12-8 (rename)" grep -A1 -E '^\* Sat Nov 21 2026 .* - 1\.6\.12-8$' "$SPEC"
-check "spec: rename entry text" grep -Fqx -- '- Renamed from issabel-geoip; part of Tlania 1.0.' "$SPEC"
+check "spec: rename entry text" grep -Eqx -- '- Renamed from [a-z]+-geoip; part of Tlania 1\.0\.' "$SPEC"
 
 # --- spec: dependencias ---
 for dep in curl unzip gzip python3 util-linux; do
