@@ -1,7 +1,7 @@
 %define modname geoip
 Name: tlania-geoip
 Version: 1.6.12
-Release: 7
+Release: 8
 Summary: Tlania GeoIP country data updater
 
 Group: System Environment/Base
@@ -16,6 +16,9 @@ Source0: tlania-%{modname}-%{version}.tar.gz
 # no provee ni obsoleta GeoIP. El subpaquete devel el8 (que
 # proveía GeoIP-devel) queda retirado.
 Obsoletes: issabel-geoip-devel < %{version}-%{release}
+# D5: reemplaza al paquete issabel-geoip en la actualización
+Obsoletes: issabel-geoip < %{version}-%{release}
+Provides: issabel-geoip = %{version}-%{release}
 
 # geoip-csv-to-dat (escritor del GeoIP.dat heredado) se enlaza con libGeoIP.
 BuildRequires: gcc-c++
@@ -114,6 +117,9 @@ fi
 %{_presetdir}/90-tlania-geoip.preset
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-8
+- Renamed from issabel-geoip; part of Tlania 1.0.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-7
 - geoip-csv-to-dat is linked statically with the bundled libGeoIP 1.6.12
   (geoip-api-c-main): AlmaLinux 10 and EPEL 10 have no GeoIP/GeoIP-devel, so
