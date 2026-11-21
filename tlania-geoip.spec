@@ -118,7 +118,7 @@ fi
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-8
-- Renamed from issabel-geoip; part of Tlania 1.0.
+- Renamed from issabel-geoip; part of Tlania 0.1.0 alpha.
 
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.6.12-7
 - geoip-csv-to-dat is linked statically with the bundled libGeoIP 1.6.12

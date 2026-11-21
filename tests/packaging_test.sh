@@ -47,7 +47,7 @@ check "spec: Obsoletes issabel-geoip < %{version}-%{release}" grep -Eqx 'Obsolet
 check "spec: Provides issabel-geoip = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-geoip = %\{version\}-%\{release\}' <<<"$BODY"
 check "spec: Release 8" grep -Eqx 'Release:[[:space:]]*8' "$SPEC"
 check "spec: changelog entry 1.6.12-8 (rename)" grep -A1 -E '^\* Sat Nov 21 2026 .* - 1\.6\.12-8$' "$SPEC"
-check "spec: rename entry text" grep -Eqx -- '- Renamed from [a-z]+-geoip; part of Tlania 1\.0\.' "$SPEC"
+check "spec: rename entry text" grep -Eqx -- '- Renamed from [a-z]+-geoip; part of Tlania 0\.1\.0 alpha\.' "$SPEC"
 
 # --- spec: dependencias ---
 for dep in curl unzip gzip python3 util-linux; do
