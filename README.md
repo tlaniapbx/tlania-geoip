@@ -56,6 +56,36 @@ contra el `fwconfig` del fork `security` cuando está al lado) y `bash tests/pac
 Este paquete incluye datos GeoLite creados por MaxMind, disponibles en https://www.maxmind.com/,
 y datos de DB-IP (https://db-ip.com) bajo licencia CC BY 4.0.
 
+Paquete Debian (rama `debian13`)
+----
+
+En Debian 13 el componente se publica como el paquete `tlania-geoip` (`amd64`, versión
+`1.6.12.9`, que continúa la numeración del RPM 1.6.12-8). El directorio `debian/` vive junto al
+código (formato `3.0 (native)`).
+
+- **Conversor:** `geoip-csv-to-dat` se enlaza con la libGeoIP de Debian (`libgeoip-dev` existe
+  en trixie), así que la copia incluida en `geoip-api-c-main/` ya no se compila. Su fuente está
+  en `setup/src/geoip-csv-to-dat.cpp`. Se compila con las banderas de endurecimiento de
+  `dpkg-buildflags` y sin código específico de CPU (base x86-64).
+- **Temporizador:** `dh_installsystemd` habilita e inicia `tlania-geoip-update.timer` al
+  instalar; el servicio no se inicia desde el paquete. Ya no hay archivo preset.
+- **`GeoIP.dat`:** el paquete `geoip-database` es dueño de `/usr/share/GeoIP/GeoIP.dat`; para no
+  escribir sobre un archivo de otro paquete, `tlania-geoip` lo desvía a
+  `GeoIP.dat.geoip-database` (`dpkg-divert`) y deja una copia hasta la primera actualización.
+- **Desinstalación:** `remove` conserva los datos descargados; `purge` borra
+  `/usr/share/GeoIP/GeoLite2-Country-CSV`, `GeoIP.dat`, `/var/lib/tlania-geoip` y el desvío.
+
+Construcción e instalación:
+
+    sudo apt-get build-dep ./
+    dpkg-buildpackage -us -uc -b
+    sudo apt-get install ../tlania-geoip_1.6.12.9_amd64.deb
+
+**Pruebas de empaquetado:** `TLANIA_DEB_DIR=.. bash tests/packaging_test.sh` revisa el `.deb`
+construido (campos de control, contenido, enlace y endurecimiento del conversor, scripts del
+mantenedor). La CI (`.github/workflows/deb13.yml`) construye, pasa lintian, instala y corre las
+pruebas en `debian:13`.
+
 License
 ----
 

@@ -1,0 +1,30 @@
+#!/usr/bin/make -f
+# tlania-geoip: shell/python updater plus geoip-csv-to-dat, a small C++ converter linked
+# with the Debian libGeoIP (libgeoip-dev). The bundled geoip-api-c-main tree is not built.
+# The repository tests run in CI (.github/ci/deb13.sh), never during the package build.
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+# Debian amd64 baseline (x86-64-v1, D22): no CPU-specific code
+export DEB_CFLAGS_MAINT_STRIP = -march=native -mtune=native
+export DEB_CXXFLAGS_MAINT_STRIP = -march=native -mtune=native
+
+DPKG_EXPORT_BUILDFLAGS = 1
+include /usr/share/dpkg/buildflags.mk
+
+%:
+	dh $@
+
+override_dh_auto_configure override_dh_auto_install override_dh_auto_test:
+	:
+
+override_dh_auto_build:
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) -o geoip-csv-to-dat \
+		setup/src/geoip-csv-to-dat.cpp -lGeoIP
+
+override_dh_auto_clean:
+	rm -f geoip-csv-to-dat
+
+# only the timer is enabled and started (it runs the oneshot service); the service has
+# no [Install] section and is never started by the package
+override_dh_installsystemd:
+	dh_installsystemd tlania-geoip-update.timer

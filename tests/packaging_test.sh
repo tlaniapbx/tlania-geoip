@@ -1,126 +1,105 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado de tlania-geoip en EL10 (AlmaLinux 10, GeoIP de Remi).
-# Uso: bash tests/packaging_test.sh   (termina con 1 ante cualquier FAIL)
-#        SPEC=/path/to/other.spec bash tests/packaging_test.sh   (ejecución RED)
+# shellcheck disable=SC2016,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
+# Built .deb of tlania-geoip (R2-R4, R8, R9; T15.4e): control fields, contents, modes and
+# maintainer scripts read with dpkg-deb from the package itself (no spec parsing), plus the
+# static checks of the shipped units and scripts.
+# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
+# Needs: dpkg-dev, shellcheck, binutils (objdump/readelf), python3.
 set -u
+top=$(cd "$(dirname "$0")/.." && pwd)
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
+check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
+finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
 
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-SPEC=${SPEC:-$REPO/tlania-geoip.spec}
-UNITS=$REPO/setup/usr/lib/systemd/system
+UNITS=$top/setup/usr/lib/systemd/system
 SERVICE=$UNITS/tlania-geoip-update.service
 TIMER=$UNITS/tlania-geoip-update.timer
-LIBEXEC=$REPO/setup/usr/libexec/tlania-geoip
+LIBEXEC=$top/setup/usr/libexec/tlania-geoip
 
-fails=0
-pass() { echo "PASS: $*"; }
-fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
+# --- shipped units and scripts (source tree) ---
+check "service: Type=oneshot" 'grep -qx "Type=oneshot" "$SERVICE"'
+check "service: runs the libexec updater" 'grep -qx "ExecStart=/usr/libexec/tlania-geoip/geoip-update" "$SERVICE"'
+check "service: PrivateTmp" 'grep -qx "PrivateTmp=yes" "$SERVICE"'
+check "service: ProtectSystem=strict" 'grep -qx "ProtectSystem=strict" "$SERVICE"'
+check "service: writes only /usr/share/GeoIP (and acl.db)" 'grep -qx "ReadWritePaths=/usr/share/GeoIP -/var/www/db" "$SERVICE"'
+check "service: NoNewPrivileges" 'grep -qx "NoNewPrivileges=yes" "$SERVICE"'
+check "service: after network-online" 'grep -qx "After=network-online.target" "$SERVICE"'
+check "service: not enabled by itself (timer driven)" '! grep -q "^\[Install\]" "$SERVICE"'
+check "timer: daily" 'grep -qx "OnCalendar=daily" "$TIMER"'
+check "timer: RandomizedDelaySec" 'grep -Eq "^RandomizedDelaySec=[0-9]+" "$TIMER"'
+check "timer: Persistent" 'grep -qx "Persistent=true" "$TIMER"'
+check "timer: first run after activation" 'grep -Eq "^OnActiveSec=" "$TIMER"'
+check "timer: WantedBy timers.target" 'grep -qx "WantedBy=timers.target" "$TIMER"'
+check "no systemd preset shipped (R8)" '[ ! -e "$top/setup/usr/lib/systemd/system-preset" ]'
+check "geoip-update: bash -n" 'bash -n "$LIBEXEC/geoip-update"'
+check "geoip-update: #!/bin/bash" '[ "$(head -n1 "$LIBEXEC/geoip-update")" = "#!/bin/bash" ]'
+check "geoip-convert: isolated python3" '[ "$(head -n1 "$LIBEXEC/geoip-convert")" = "#!/usr/bin/python3 -I" ]'
+check "converter source uses the system GeoIP.h" 'grep -qx "#include <GeoIP.h>" "$top/setup/src/geoip-csv-to-dat.cpp"'
 
-BODY=$(sed '/^%changelog/,$d' "$SPEC")
-SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\|posttrans\)\b/,/^%files/p' "$SPEC")
-FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC" | grep -v '^#')
-INSTALL=$(sed -n '/^%install/,/^%\(post\|files\)/p' "$SPEC")
+# --- the built package ---
+P=tlania-geoip
+[ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
+ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
+deb=$TLANIA_DEB_DIR/${P}_${ver}_amd64.deb
+[ -n "$ver" ] && [ -f "$deb" ] || { bad "built package ${P}_${ver}_amd64.deb in $TLANIA_DEB_DIR"; finish; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+dpkg-deb -c "$deb" | awk '{ print $1, $2, $6 }' | sed 's| \./| /|; s|/$||' > "$T/list"
+dpkg-deb -e "$deb" "$T/ctl"
+dpkg-deb -x "$deb" "$T/root"
+has()   { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
+mode()  { awk -v p="$1" '$3 == p { print $1 }' "$T/list"; }
+field() { dpkg-deb -f "$deb" "$1"; }
+dep=$(field Depends)
+deps() { tr ',' '\n' <<<"$dep" | sed 's/^ *//; s/ .*//'; }
+conv=/usr/libexec/tlania-geoip/geoip-csv-to-dat
 
-# --- spec: libGeoIP incluida, solo enlazada estáticamente en el conversor ---
-# AlmaLinux 10 y EPEL 10 no traen GeoIP/libGeoIP: el conversor no puede depender de ellos.
-refute "spec: does not run autotools on the bundled C library (bootstrap/%configure)" \
-    grep -Eq '^[^#]*(\./bootstrap|%configure)' <<<"$BODY"
-check "spec: compiles the bundled libGeoIP sources into a static archive" \
-    grep -Eq '^[^#]*ar rcs libGeoIP\.a' <<<"$BODY"
-check "spec: links geoip-csv-to-dat against the static archive" \
-    grep -Eq '^g\+\+ .*geoip-csv-to-dat\.cpp libGeoIP\.a$' <<<"$BODY"
-refute "spec: no BuildRequires GeoIP-devel" grep -Eq '^BuildRequires:[[:space:]]*GeoIP-devel' <<<"$BODY"
-refute "spec: no Requires GeoIP (absent from AlmaLinux 10 and EPEL 10)" grep -Eq '^Requires:[[:space:]]*GeoIP([[:space:]]|$)' <<<"$BODY"
-check "spec: Recommends GeoIP (geoiplookup/php-pecl-geoip from Remi read GeoIP.dat)" \
-    grep -Eq '^Recommends:[[:space:]]*GeoIP[[:space:]]*$' <<<"$BODY"
-refute "spec: compiles without eval (the defines go in a bash array)" grep -Eq '^[^#]*\beval[[:space:]]' <<<"$BODY"
-check "spec: gcc gets the defines as an array" grep -Eq '^[[:space:]]*gcc .*"\$\{D\[@\]\}"' <<<"$BODY"
-refute "spec: installs no shared libGeoIP" grep -Eq '^[^#]*%\{_libdir\}' <<<"$BODY"
-refute "spec: no autotools/libtool BuildRequires" grep -Eiq '^BuildRequires:.*(autoconf|automake|libtool|zlib-devel)' <<<"$BODY"
-refute "spec: does not Provide GeoIP" grep -Eq '^Provides:[[:space:]]*GeoIP([[:space:]]|-devel|$)' <<<"$BODY"
-refute "spec: does not Obsolete GeoIP" grep -Eq '^Obsoletes:[[:space:]]*GeoIP([[:space:]]|-devel|$)' <<<"$BODY"
-refute "spec: no devel subpackage" grep -Eq '^%package[[:space:]]+devel' <<<"$BODY"
-check "spec: retires issabel-geoip-devel" grep -Eq '^Obsoletes:[[:space:]]*issabel-geoip-devel' <<<"$BODY"
-# D5: ruta de actualización desde el paquete con el nombre anterior
-check "spec: Obsoletes issabel-geoip < %{version}-%{release}" grep -Eqx 'Obsoletes:[[:space:]]*issabel-geoip < %\{version\}-%\{release\}' <<<"$BODY"
-check "spec: Provides issabel-geoip = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-geoip = %\{version\}-%\{release\}' <<<"$BODY"
-check "spec: Release 8" grep -Eqx 'Release:[[:space:]]*8' "$SPEC"
-check "spec: changelog entry 1.6.12-8 (rename)" grep -A1 -E '^\* Sat Nov 21 2026 .* - 1\.6\.12-8$' "$SPEC"
-check "spec: rename entry text" grep -Eqx -- '- Renamed from [a-z]+-geoip; part of Tlania 0\.1\.0 alpha\.' "$SPEC"
-
-# --- spec: dependencias ---
-for dep in curl unzip gzip python3 util-linux; do
-    check "spec: requires $dep" grep -Eq "^Requires:[[:space:]]*$dep([[:space:]]|\$)" <<<"$BODY"
+# control fields (D24, R2, R3, R1)
+check "version continues the RPM line (1.6.12-8 -> 1.6.12.9 or later)" 'dpkg --compare-versions "$ver" ge 1.6.12.9'
+check "changelog distribution trixie" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
+check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
+check "Architecture: amd64" '[ "$(field Architecture)" = amd64 ]'
+check "Section: admin" '[ "$(field Section)" = admin ]'
+for p in curl unzip python3 libgeoip1t64; do
+    check "Depends names $p" 'deps | grep -qx "$p"'
 done
-refute "spec: no wget" grep -Eq '^Requires.*wget' <<<"$BODY"
-refute "spec: no file requires on /bin or /sbin" grep -Eq '^Requires(\([a-z,]+\))?:[[:space:]]*/(s?bin)/' <<<"$BODY"
-check "spec: systemd scriptlet requires" grep -q '^%{?systemd_requires}' <<<"$BODY"
-check "spec: BuildRequires systemd-rpm-macros" grep -Eq '^BuildRequires:[[:space:]]*systemd-rpm-macros' <<<"$BODY"
+check "Recommends tlania-framework and geoip-bin" 'field Recommends | grep -q tlania-framework && field Recommends | grep -q geoip-bin'
+check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
+check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
 
-# --- spec: scriptlets ---
-refute "spec: no /tmp paths" grep -q '/tmp' <<<"$BODY"
-refute "spec: no cron job" grep -q 'cron' <<<"$BODY"
-refute "spec: no download or update run in scriptlets" \
-    grep -Eq '^[^#]*(curl|wget|geoip_update\.sh|/tlania-geoip/geoip-update|systemctl[[:space:]]+start[[:space:]]+[^ ]*\.service)' <<<"$SCRIPTS"
-refute "spec: no service started in scriptlets (only the timer)" grep -Eq 'systemctl[[:space:]]+(start|restart)[[:space:]]+[^ ]*\.service' <<<"$SCRIPTS"
-check "spec: %systemd_post on the timer" grep -q '^%systemd_post tlania-geoip-update.timer' <<<"$SCRIPTS"
-check "spec: %systemd_preun on timer and service" grep -q '^%systemd_preun tlania-geoip-update.timer tlania-geoip-update.service' <<<"$SCRIPTS"
-check "spec: %systemd_postun_with_restart on the timer" grep -q '^%systemd_postun_with_restart tlania-geoip-update.timer' <<<"$SCRIPTS"
-check "spec: timer started only when systemd runs" grep -q 'if \[ -d /run/systemd/system \]' <<<"$SCRIPTS"
-refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq '%\{(VERSION|RELEASE|NAME)\}' <<<"$SCRIPTS"
+# contents (R9, T15.4e)
+for f in /usr/libexec/tlania-geoip/geoip-update /usr/libexec/tlania-geoip/geoip-convert $conv; do
+    check "$f shipped 0755" '[ "$(mode "$f")" = "-rwxr-xr-x" ]'
+done
+check "units in /usr/lib/systemd/system" 'has /usr/lib/systemd/system/tlania-geoip-update.service && has /usr/lib/systemd/system/tlania-geoip-update.timer'
+check "/usr/share/GeoIP directory shipped (ReadWritePaths needs it)" 'has /usr/share/GeoIP'
+check "no downloaded data in the package (GeoIP.dat, GeoLite2 CSV)" '! grep -Eq "GeoIP(v6)?\.dat|GeoLite2" "$T/list"'
+check "no GeoIP library, header or geoiplookup shipped" '! grep -Eq "libGeoIP|GeoIP\.h|geoiplookup|/usr/include" "$T/list"'
+check "no preset, cron or /etc file (R8)" '! grep -Eq "preset|cron|^[^ ]+ [^ ]+ /etc/" "$T/list"'
+check "R9: nothing under /usr/local, /tftpboot or /etc/init.d" '! awk "{print \$3}" "$T/list" | grep -qE "^/(usr/local|tftpboot|etc/init\.d)(/|$)"'
+check "every file root:root in the archive (R7)" '! awk "\$2 != \"root/root\"" "$T/list" | grep -q .'
+check "no world-writable file" '! awk "\$1 ~ /^-.......w/" "$T/list" | grep -q .'
 
-# --- spec: %install / %files ---
-check "%install: units in %{_unitdir}" grep -q '%{buildroot}%{_unitdir}/tlania-geoip-update.timer' <<<"$INSTALL"
-check "%files: service unit" grep -qx '%{_unitdir}/tlania-geoip-update.service' <<<"$FILES"
-check "%files: timer unit" grep -qx '%{_unitdir}/tlania-geoip-update.timer' <<<"$FILES"
-check "%files: updater in libexec" grep -qx '%{_libexecdir}/tlania-geoip/geoip-update' <<<"$FILES"
-check "%files: converter in libexec" grep -qx '%{_libexecdir}/tlania-geoip/geoip-convert' <<<"$FILES"
-check "%files: geoip-csv-to-dat in libexec" grep -qx '%{_libexecdir}/tlania-geoip/geoip-csv-to-dat' <<<"$FILES"
-refute "%files: no GeoIP library, headers or geoiplookup" grep -Eq 'libGeoIP|GeoIP\.h|geoiplookup|_includedir' <<<"$FILES"
-refute "%files: does not own the updated data (GeoIP.dat, GeoLite2 CSV)" grep -Eq 'GeoIP(v6)?\.dat|GeoIP-initial|GeoLite2' <<<"$FILES"
-refute "%files: no /etc/cron.daily" grep -q 'cron' <<<"$FILES"
+# the converter: linked with the system libGeoIP, hardened, x86-64 baseline (D22)
+check "converter dynamically linked with libGeoIP.so.1 (no bundled copy)" 'readelf -d "$T/root$conv" | grep -q "NEEDED.*libGeoIP\.so\.1"'
+check "converter: no bundled libGeoIP symbols" '! nm -D --defined-only "$T/root$conv" | grep -q " GeoIP_"'
+check "converter: PIE" 'readelf -h "$T/root$conv" | grep -q "Type:.*DYN"'
+check "converter: full RELRO (BIND_NOW)" 'readelf -d "$T/root$conv" | grep -Eq "BIND_NOW|FLAGS_1.*NOW"'
+check "converter: stack protector or fortify (hardening=+all)" 'nm -D "$T/root$conv" | grep -Eq "__stack_chk_fail|_chk@"'
+check "build log: no -march=native" '[ ! -f "$TLANIA_DEB_DIR/build.log" ] || ! grep -q -- "-march=native" "$TLANIA_DEB_DIR/build.log"'
 
-# --- spec: release ---
-release=$(sed -n 's/^Release:[[:space:]]*\([0-9]*\).*/\1/p' "$SPEC")
-check "spec: Release bumped past el8 4 ($release)" test "${release:-0}" -gt 4
-check "spec: %changelog entry for this release" \
-    bash -c "sed -n '/^%changelog/{n;p;q}' '$SPEC' | grep -q -- '- [0-9.]*-$release\$'"
-
-# --- units ---
-check "service: Type=oneshot" grep -qx 'Type=oneshot' "$SERVICE"
-check "service: runs the libexec updater" grep -qx 'ExecStart=/usr/libexec/tlania-geoip/geoip-update' "$SERVICE"
-check "service: PrivateTmp" grep -qx 'PrivateTmp=yes' "$SERVICE"
-check "service: ProtectSystem=strict" grep -qx 'ProtectSystem=strict' "$SERVICE"
-check "service: writes only /usr/share/GeoIP (and acl.db)" grep -qx 'ReadWritePaths=/usr/share/GeoIP -/var/www/db' "$SERVICE"
-check "service: NoNewPrivileges" grep -qx 'NoNewPrivileges=yes' "$SERVICE"
-check "service: after network-online" grep -qx 'After=network-online.target' "$SERVICE"
-check "spec: timer enabled through a preset" grep -q '%{_presetdir}/90-tlania-geoip.preset' "$SPEC"
-refute "spec: no explicit systemctl enable (preset policy)" bash -c "sed '/^%changelog/,\$d' '$SPEC' | grep -q 'systemctl enable'"
-refute "service: not enabled by itself (timer driven)" grep -q '^\[Install\]' "$SERVICE"
-check "timer: daily" grep -qx 'OnCalendar=daily' "$TIMER"
-check "timer: RandomizedDelaySec" grep -Eq '^RandomizedDelaySec=[0-9]+' "$TIMER"
-check "timer: Persistent" grep -qx 'Persistent=true' "$TIMER"
-check "timer: first run after activation" grep -Eq '^OnActiveSec=' "$TIMER"
-check "timer: WantedBy timers.target" grep -qx 'WantedBy=timers.target' "$TIMER"
-if command -v systemd-analyze >/dev/null 2>&1 && [[ -f $SERVICE && -f $TIMER ]]; then
-    V=$(mktemp -d)
-    sed "s|^ExecStart=/usr/libexec/tlania-geoip/|ExecStart=$LIBEXEC/|" "$SERVICE" >"$V/tlania-geoip-update.service"
-    cp "$TIMER" "$V/"
-    check "units: systemd-analyze verify" systemd-analyze verify --man=no \
-        "$V/tlania-geoip-update.service" "$V/tlania-geoip-update.timer"
-    rm -rf -- "$V"
-else
-    echo "SKIP: systemd-analyze verify"
-fi
-
-# --- scripts ---
-check "geoip-update: executable" test -x "$LIBEXEC/geoip-update"
-check "geoip-convert: executable" test -x "$LIBEXEC/geoip-convert"
-check "geoip-update: bash -n" bash -n "$LIBEXEC/geoip-update"
-check "geoip-update: #!/bin/bash" grep -qx '#!/bin/bash' <(head -n1 "$LIBEXEC/geoip-update")
-check "geoip-convert: isolated python3" grep -qx '#!/usr/bin/python3 -I' <(head -n1 "$LIBEXEC/geoip-convert")
-
-echo
-if [[ $fails -gt 0 ]]; then echo "$fails check(s) FAILED"; exit 1; fi
-echo "all checks passed"
+# maintainer scripts (R4, R6, R8)
+for s in postinst prerm postrm preinst; do
+    [ -f "$T/ctl/$s" ] || continue
+    check "$s: shellcheck -s sh clean" 'shellcheck -s sh "$T/ctl/$s"'
+    check "$s: set -e" 'grep -qx "set -e" "$T/ctl/$s"'
+    check "$s: no download or update run" '! grep -Eq "curl|wget|geoip-update( |$)" "$T/ctl/$s"'
+done
+check "postinst: timer enabled and started by dh_installsystemd" 'grep -q "tlania-geoip-update.timer" "$T/ctl/postinst" && grep -q "deb-systemd-invoke" "$T/ctl/postinst"'
+check "postinst: service itself never started" '! grep -Eq "deb-systemd-invoke [a-z-]+ .*tlania-geoip-update\.service" "$T/ctl/postinst"'
+check "postinst: diverts GeoIP.dat of geoip-database (R6)" 'grep -q "dpkg-divert --package tlania-geoip" "$T/ctl/postinst"'
+check "postrm: purge removes the downloaded data and the diversion" \
+    'sed -n "/^ *purge)/,/;;/p" "$T/ctl/postrm" | grep -q GeoLite2-Country-CSV && sed -n "/^ *purge)/,/;;/p" "$T/ctl/postrm" | grep -q -- "--remove"'
+check "postrm: remove keeps the data (D40)" '! sed -n "/remove|upgrade/,/;;/p" "$T/ctl/postrm" | grep -q "rm "'
+finish

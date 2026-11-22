@@ -1,0 +1,32 @@
+#!/bin/sh
+# postinst of tlania-geoip (R4, R6, R8). Nothing is downloaded here: the timer runs the
+# first update about 10 minutes after it starts plus its random delay.
+# geoip-database owns /usr/share/GeoIP/GeoIP.dat and the updater replaces that file, so
+# the package diverts it (R6: no write to a file of another package); until the first
+# update the diverted copy is used.
+set -e
+
+dat=/usr/share/GeoIP/GeoIP.dat
+
+case "$1" in
+    configure)
+        dpkg-divert --package tlania-geoip --rename \
+            --divert "$dat.geoip-database" --add "$dat" >/dev/null
+        if [ ! -e "$dat" ] && [ -f "$dat.geoip-database" ]; then
+            cp -p "$dat.geoip-database" "$dat.tlania-new"
+            mv -f "$dat.tlania-new" "$dat"
+        fi
+        ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure|triggered)
+        ;;
+
+    *)
+        echo "postinst called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

@@ -1,0 +1,5 @@
+geoip-csv-to-dat usr/libexec/tlania-geoip
+setup/usr/libexec/tlania-geoip/geoip-update usr/libexec/tlania-geoip
+setup/usr/libexec/tlania-geoip/geoip-convert usr/libexec/tlania-geoip
+setup/usr/lib/systemd/system/tlania-geoip-update.service usr/lib/systemd/system
+setup/usr/lib/systemd/system/tlania-geoip-update.timer usr/lib/systemd/system

@@ -1,0 +1,31 @@
+Source: tlania-geoip
+Section: admin
+Priority: optional
+Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               libgeoip-dev
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/tlaniapbx/tlania-geoip
+Vcs-Browser: https://github.com/tlaniapbx/tlania-geoip
+Vcs-Git: https://github.com/tlaniapbx/tlania-geoip.git -b debian13
+
+Package: tlania-geoip
+Architecture: amd64
+Depends: ${misc:Depends},
+         ${shlibs:Depends},
+         curl,
+         python3,
+         unzip
+Recommends: geoip-bin,
+            tlania-framework
+Description: GeoIP country data updater of the Tlania PBX distribution
+ Keeps the GeoIP country data of Tlania up to date through a daily systemd
+ timer: the GeoLite2-Country-CSV files read by the firewall country rules
+ of tlania-security (/usr/share/GeoIP/GeoLite2-Country-CSV) and the legacy
+ GeoIP.dat read by geoiplookup.
+ .
+ Data comes from MaxMind GeoLite2 when a license key is stored in
+ /etc/geoip_key.conf, otherwise from the keyless DB-IP country lite
+ database. Failures are reported on the Tlania dashboard when
+ tlania-framework is installed.

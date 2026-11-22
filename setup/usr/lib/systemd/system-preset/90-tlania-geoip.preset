@@ -1,2 +1,0 @@
-# Actualización diaria de datos GeoIP (tlania-geoip): habilitada por %systemd_post
-enable tlania-geoip-update.timer
