@@ -64,7 +64,8 @@ En Debian 13 el componente se publica como el paquete `tlania-geoip` (`amd64`, v
 código (formato `3.0 (native)`).
 
 - **Conversor:** `geoip-csv-to-dat` se enlaza con la libGeoIP de Debian (`libgeoip-dev` existe
-  en trixie), así que la copia incluida en `geoip-api-c-main/` ya no se compila. Su fuente está
+  en trixie); la copia de esa biblioteca que incluía el repositorio (`geoip-api-c-main/`) se
+  retiró. Su fuente está
   en `setup/src/geoip-csv-to-dat.cpp`. Se compila con las banderas de endurecimiento de
   `dpkg-buildflags` y sin código específico de CPU (base x86-64).
 - **Temporizador:** `dh_installsystemd` habilita e inicia `tlania-geoip-update.timer` al

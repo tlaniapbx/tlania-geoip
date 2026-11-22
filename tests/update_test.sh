@@ -150,7 +150,7 @@ check "dbip: GeoIP.dat installed (regular file, 0644)" bash -c "[[ -f '$R/GeoIP/
 check "dbip: legacy CSV row format" grep -qx '"1.0.0.0","1.0.0.255","16777216","16777471","AU","Australia"' "$R/legacy-v4.csv"
 refute "dbip: legacy CSV has no code unknown to libGeoIP (XK)" grep -q '"XK"' "$R/legacy-v4.csv"
 check "dbip: XK kept in the GeoLite2 layout (fwconfig)" grep -q ',831053,' "$D/GeoLite2-Country-Blocks-IPv4.csv"
-check "dbip: no work directory left" test -z "$(ls -A "$R/GeoIP" | grep -v -e "^$CSV\$" -e '^GeoIP.dat$')"
+check "dbip: no work directory left" test -z "$(find "$R/GeoIP" -mindepth 1 -maxdepth 1 ! -name "$CSV" ! -name GeoIP.dat)"
 check "dbip: nothing written to TMPDIR" test -z "$(ls -A "$R/tmp")"
 refute "dbip: every download is https" grep -qv '^https://' "$R/curl.urls"
 check "dbip: curl gets timeouts and https-only redirects" grep -q -- '--max-time .*--proto =https --proto-redir =https\|--proto =https --proto-redir =https.*--max-time' "$R/curl.argv"
@@ -198,7 +198,7 @@ run replace2 PATH="$T/oldmv:$PATH"
 check "replace (no mv --exchange): exit 0" test "$RC" -eq 0
 refute "replace (no mv --exchange): stale file gone" test -e "$R/GeoIP/$CSV/stale.csv"
 check "replace (no mv --exchange): new data in place" grep -q '^1.0.0.0/24,' "$R/GeoIP/$CSV/GeoLite2-Country-Blocks-IPv4.csv"
-check "replace (no mv --exchange): no work directory left" test -z "$(ls -A "$R/GeoIP" | grep -v -e "^$CSV\$" -e '^GeoIP.dat$')"
+check "replace (no mv --exchange): no work directory left" test -z "$(find "$R/GeoIP" -mindepth 1 -maxdepth 1 ! -name "$CSV" ! -name GeoIP.dat)"
 
 # --- 3. un fallo de descarga conserva los datos y notifica una vez --------------------
 R=$T/fail

@@ -3,9 +3,9 @@ tlania-geoip (1.6.12.9) trixie; urgency=medium
   * First Debian package (Phase 15, T15.4e). Version 1.6.12.9 continues the
     RPM numbering (last RPM: 1.6.12-8, decision D24).
   * geoip-csv-to-dat is linked with the Debian libGeoIP (libgeoip-dev is in
-    trixie): the bundled geoip-api-c-main library is no longer built. Its
-    source moved from build/4.0/files to setup/src with the include fixes
-    the spec applied in %prep.
+    trixie): the bundled geoip-api-c-main library is removed from the
+    repository. The converter source moved from build/4.0/files to
+    setup/src with the include fixes the spec applied in %prep.
   * The daily timer is enabled and started by dh_installsystemd; the systemd
     preset is dropped (R8).
   * /usr/share/GeoIP/GeoIP.dat of geoip-database is diverted

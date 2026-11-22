@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
 # tlania-geoip: shell/python updater plus geoip-csv-to-dat, a small C++ converter linked
-# with the Debian libGeoIP (libgeoip-dev). The bundled geoip-api-c-main tree is not built.
+# with the Debian libGeoIP (libgeoip-dev).
 # The repository tests run in CI (.github/ci/deb13.sh), never during the package build.
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all

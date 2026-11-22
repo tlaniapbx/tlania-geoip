@@ -6,9 +6,12 @@ from the files themselves; "not stated" means the bundled file does not say it.
 
 | Component | Version | License | Path |
 |---|---|---|---|
-| GeoIP C library (geoip-api-c, MaxMind) | 1.6.12 | LGPL-2.1-or-later (`geoip-api-c-main/LICENSE`, `geoip-api-c-main/COPYING`) | `geoip-api-c-main/` |
+| geoip-csv-to-dat (Kalle Olavi Niemitalo, Patrick Matthäi, Andrew Moise) | not stated | ISC (file header) | `setup/src/geoip-csv-to-dat.cpp` |
+
+The GeoIP C library (geoip-api-c, MaxMind, LGPL-2.1-or-later) is no longer bundled: the
+converter links the system libGeoIP (Debian `libgeoip-dev`).
 
 ## Cross-check
 
 Every `LICENSE*` and `COPYING*` file of the repository, except the root `LICENSE`, maps to an
-entry above: `geoip-api-c-main/LICENSE` and `geoip-api-c-main/COPYING` are the GeoIP C library.
+entry above: there is none; the converter's license is its file header.

@@ -8,11 +8,10 @@ Issabel is derived from Elastix, Copyright (C) PaloSanto Solutions S.A.
 Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
 endorsed by the Debian project.
 
-License: GPL-2.0-or-later AND LGPL-2.1-or-later
-The Tlania packaging is GPL-2.0-or-later; the bundled GeoIP C library (MaxMind,
-geoip-api-c-main/) is LGPL-2.1-or-later.
+License: GPL-2.0-or-later AND ISC
+The Tlania packaging is GPL-2.0-or-later; the converter setup/src/geoip-csv-to-dat.cpp
+is ISC. The GeoIP C library is no longer bundled: the package links Debian's libGeoIP.
 Nothing was relicensed: every file keeps its original license and copyright header.
-License text: LICENSE; geoip-api-c-main/COPYING and
-geoip-api-c-main/LICENSE for the bundled library.
+License text: LICENSE; the ISC text is in the header of setup/src/geoip-csv-to-dat.cpp.
 Third-party components bundled in this repository and their licenses:
 THIRD_PARTY.md.
