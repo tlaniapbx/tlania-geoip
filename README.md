@@ -1,96 +1,80 @@
-```
-  ___               _          _
- |_ _|___ ___  __ _| |__   ___| |
-  | |/ __/ __|/ _` | '_ \ / _ \ |
-  | |\__ \__ \ (_| | |_) |  __/ |
- |___|___/___/\__,_|_.__/ \___|_|
-```
+<p align="center">
+  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+</p>
 
-Tlania es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, basada en [Issabel](https://www.issabel.org/ "Sitio de Issabel").
+<h1 align="center">GeoIP de Tlania</h1>
 
-Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
+<p align="center">
+  <strong>Saber de qué país viene cada conexión.</strong><br>
+  Parte de <strong>Tlania</strong> · Basado en <strong>Issabel 5</strong> · Software libre<br>
+  <strong>Versión 0.1.0-alpha.2 (alfa)</strong>
+</p>
 
-GeoIP
+> **Versión alfa.** Tlania está en su primera etapa pública de pruebas: ya funciona de punta a
+> punta, pero todavía puede cambiar y tener errores. Recomendamos probarla en equipos de prueba
+> y no en una central que esté dando servicio. Los comentarios y reportes de errores son
+> bienvenidos.
+
+<p align="center">
+  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+</p>
+
+## ¿Qué es?
+
+**GeoIP** mantiene al día los datos que relacionan cada dirección de Internet con su país. Con
+ellos el firewall de Tlania puede permitir o bloquear países completos y mostrar de dónde
+vienen los intentos de acceso bloqueados.
+
+## ¿Qué permite hacer?
+
+- **Filtrar por país** en el firewall de Tlania.
+- **Ver el país** de las direcciones bloqueadas por intentos de acceso.
+- **Actualización automática** diaria, sin intervención.
+- **Funciona sin registro:** usa los datos gratuitos de DB-IP, o los de MaxMind GeoLite2 si el
+  administrador tiene una licencia.
+
+## Dentro de Tlania
+
+Trabaja junto al módulo de seguridad de Tlania (firewall y bloqueo de intentos de acceso).
+
+Como todo Tlania, habla español de México de serie: los mensajes de voz que escuchan quienes
+llaman los pone **Tania**, la mascota del proyecto (ver [tlania-sounds-es-mx](https://github.com/tlaniapbx/tlania-sounds-es-mx)).
+
+## Cómo obtenerlo
+
+Viene incluido en Tlania. Se instala con la **imagen de instalación (ISO)** o con la
+**instalación por red** sobre un Debian 13 recién instalado; las instrucciones, descargas y el
+manual del usuario están en [tlania-distro](https://github.com/tlaniapbx/tlania-distro). Una vez instalado se administra desde el
+navegador y se mantiene al día con las actualizaciones del sistema.
+
+## Sobre qué funciona
+
+Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asterisk 24 LTS**,
+**PHP 8.4** y **MariaDB**.
+
+Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una alfa
+y **1.0.0** será la primera estable; los detalles están en el README de
+[tlania-distro](https://github.com/tlaniapbx/tlania-distro#versiones).
+
+## Basado en Issabel 5
+
+Este componente continúa el trabajo de **Issabel 5**. Se conservan las licencias y los avisos
+de autoría del software original; el proyecto se renovó para una plataforma actual y lleva
+ahora el nombre de Tlania.
+
+## El proyecto Tlania
+
+GeoIP de Tlania es una de las piezas del proyecto, que vive en [github.com/tlaniapbx](https://github.com/tlaniapbx): la consola
+web ([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reportes, seguridad, correo, sistema y más), el motor de
+telefonía, las voces de Tania y la distribución completa con su instalador y su manual
+([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
+
+**Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Licencia
 ----
 
-Datos de geolocalización por país para Tlania: las reglas por país del firewall (módulo de
-seguridad), `geoiplookup` y `php-pecl-geoip` (país de las direcciones bloqueadas por Fail2Ban).
-Los datos vienen de MaxMind GeoLite2 cuando hay una licencia en `/etc/geoip_key.conf`, o de la
-base gratuita y sin clave de DB-IP ("IP to Country Lite", CC BY 4.0) en caso contrario.
-
-Modernización (rama `modernization`)
-----
-
-Este fork porta el paquete a **AlmaLinux 10 + PHP 8.5 (Remi)**, junto con el fork `security`,
-que lee los datos que este paquete genera.
-
-- **Empaquetado:** ya no compila la biblioteca C de MaxMind incluida en el repositorio
-  (`geoip-api-c-main/`): `GeoIP` 1.6.12, `GeoIP-devel` y `GeoIP-GeoLite-data` vienen de Remi y
-  `php-pecl-geoip` de Remi. El paquete deja de proveer o reemplazar `GeoIP`; ahora solo actualiza
-  los datos y el subpaquete `-devel` se retira. Solo compila `geoip-csv-to-dat` contra
-  `GeoIP-devel` para escribir el `GeoIP.dat` heredado.
-- **Actualización:** un temporizador de systemd (`tlania-geoip-update.timer`, diario con retardo
-  aleatorio; la primera vez dentro de unas 4 horas después de instalar o arrancar) reemplaza el cron diario.
-  El `%post` ya no descarga nada.
-- **Datos generados** (cada uno instalado con `rename(2)`, sin estados intermedios):
-  - `/usr/share/GeoIP/GeoLite2-Country-CSV/` con `GeoLite2-Country-Locations-en.csv`,
-    `GeoLite2-Country-Blocks-IPv4.csv` y `GeoLite2-Country-Blocks-IPv6.csv` en el formato de
-    MaxMind; los rangos de DB-IP se convierten a redes CIDR y los países (id de GeoNames,
-    nombre, continente) salen de `countryInfo.txt` de GeoNames. Es lo que lee `fwconfig`.
-  - `/usr/share/GeoIP/GeoIP.dat` (IPv4, formato heredado) para `geoiplookup` y
-    `php-pecl-geoip`. `GeoIP-GeoLite-data` solo crea ese archivo como enlace a sus datos de 2018
-    cuando no existe, así que el paquete no pisa archivos de otro RPM. No se genera
-    `GeoIPv6.dat` (pertenece a `GeoIP-GeoLite-data-extra` y nada de Tlania lo usa).
-  - Se eliminó la generación de datos para `xt_geoip` (xtables-addons no existe en EL10; el
-    firewall usa nftables).
-- **Seguridad:** el actualizador (`/usr/libexec/tlania-geoip/geoip-update`) usa un directorio
-  de trabajo privado creado con `mktemp -d` (nada fijo en `/tmp`), solo descarga por https con
-  tiempos límite y la clave de MaxMind nunca aparece en la línea de comandos (va a `curl` por
-  stdin). El servicio corre con `ProtectSystem=strict` y solo escribe en `/usr/share/GeoIP`.
-  Los errores van al journal y, una sola vez por mensaje, a las notificaciones de Tlania
-  (`tlania-notification` como `asterisk`, sin SQL desde el script).
-
-**Pruebas:** `bash tests/update_test.sh` (curl falso con datos de ejemplo; comprueba el formato
-contra el `fwconfig` del fork `security` cuando está al lado) y `bash tests/packaging_test.sh`.
-
-Este paquete incluye datos GeoLite creados por MaxMind, disponibles en https://www.maxmind.com/,
-y datos de DB-IP (https://db-ip.com) bajo licencia CC BY 4.0.
-
-Paquete Debian (rama `debian13`)
-----
-
-En Debian 13 el componente se publica como el paquete `tlania-geoip` (`amd64`, versión
-`1.6.12.9`, que continúa la numeración del RPM 1.6.12-8). El directorio `debian/` vive junto al
-código (formato `3.0 (native)`).
-
-- **Conversor:** `geoip-csv-to-dat` se enlaza con la libGeoIP de Debian (`libgeoip-dev` existe
-  en trixie); la copia de esa biblioteca que incluía el repositorio (`geoip-api-c-main/`) se
-  retiró. Su fuente está
-  en `setup/src/geoip-csv-to-dat.cpp`. Se compila con las banderas de endurecimiento de
-  `dpkg-buildflags` y sin código específico de CPU (base x86-64).
-- **Temporizador:** `dh_installsystemd` habilita e inicia `tlania-geoip-update.timer` al
-  instalar; el servicio no se inicia desde el paquete. Ya no hay archivo preset.
-- **`GeoIP.dat`:** el paquete `geoip-database` es dueño de `/usr/share/GeoIP/GeoIP.dat`; para no
-  escribir sobre un archivo de otro paquete, `tlania-geoip` lo desvía a
-  `GeoIP.dat.geoip-database` (`dpkg-divert`) y deja una copia hasta la primera actualización.
-- **Desinstalación:** `remove` conserva los datos descargados; `purge` borra
-  `/usr/share/GeoIP/GeoLite2-Country-CSV`, `GeoIP.dat`, `/var/lib/tlania-geoip` y el desvío.
-
-Construcción e instalación:
-
-    sudo apt-get build-dep ./
-    dpkg-buildpackage -us -uc -b
-    sudo apt-get install ../tlania-geoip_1.6.12.9_amd64.deb
-
-**Pruebas de empaquetado:** `TLANIA_DEB_DIR=.. bash tests/packaging_test.sh` revisa el `.deb`
-construido (campos de control, contenido, enlace y endurecimiento del conversor, scripts del
-mantenedor). La CI (`.github/workflows/deb13.yml`) construye, pasa lintian, instala y corre las
-pruebas en `debian:13`.
-
-License
-----
-
-GPLv2 or Later
+GPLv2 o posterior. Texto oficial del aviso de licencia:
 
 >This program is free software; you can redistribute it and/or
 >modify it under the terms of the GNU General Public License
@@ -106,9 +90,31 @@ GPLv2 or Later
 >along with this program; if not, write to the Free Software
 >Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-Créditos y licencia
+Ver también `LICENSE`, `NOTICE` y las cabeceras de cada archivo.
+
+Los componentes de terceros incluidos conservan su propia licencia; la lista completa, con
+sus versiones y licencias, está en `THIRD_PARTY.md`.
+
+Aviso sobre terceros
 ----
 
-Tlania está basada en [Issabel](https://www.issabel.org/) y es software de código abierto. Este repositorio conserva las licencias y los avisos de copyright del software original (ver la etiqueta `License` del paquete y las cabeceras de cada archivo).
+Todos los nombres de productos y empresas son marcas comerciales™ o marcas registradas® de sus
+respectivos titulares; su uso no implica afiliación ni respaldo. ASTERISK y DAHDI son marcas
+registradas de Digium, Inc.
 
-La modernización de esta versión (AlmaLinux 10, PHP 8.5, Asterisk 24 y MariaDB 11.8) fue realizada por **Evert Daniel Romero Garrido** ([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+Créditos
+----
+
+Tlania está basada en [Issabel 5](https://www.issabel.org/) y es software de código abierto.
+Este repositorio conserva las licencias y los avisos de copyright del software original.
+
+Este paquete incluye datos GeoLite creados por MaxMind, disponibles en https://www.maxmind.com/,
+y datos de DB-IP (https://db-ip.com) bajo licencia CC BY 4.0.
+
+Tlania es desarrollada por **Evert Daniel Romero Garrido**
+([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+
+Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
+**Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma
+actual, el empaquetado, las pruebas automáticas, la revisión de seguridad, el instalador, la
+migración desde Issabel 5 y la documentación.
