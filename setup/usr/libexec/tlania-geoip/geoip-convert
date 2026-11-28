@@ -1,4 +1,9 @@
 #!/usr/bin/python3 -I
+# Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+#
+# SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Country data converters for tlania-geoip-update.
 
   geoip-convert dbip --dbip FILE --countryinfo FILE --out DIR

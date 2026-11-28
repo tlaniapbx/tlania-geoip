@@ -1,3 +1,18 @@
+/*
+ * Tlania PBX
+ * Open Source IP Telephony and Unified Communications
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * Modified for Tlania: first modification 2026-11-22, last modification 2026-11-22.
+ *
+ * SPDX-FileCopyrightText: Copyright (c) 2009 Kalle Olavi Niemitalo.
+ * SPDX-FileCopyrightText: Copyright (c) 2011 Patrick Matthäi
+ * SPDX-FileCopyrightText: Copyright (c) 2014 Andrew Moise
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: ISC
+ */
 /* geoip-csv-to-dat - convert a country database from CSV to GeoIP binary format
  *
  * Copyright (c) 2009 Kalle Olavi Niemitalo.

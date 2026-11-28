@@ -1,4 +1,8 @@
 #!/bin/bash
+# Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+#
+# SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
 # shellcheck disable=SC2016,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
 # Built .deb of tlania-geoip (R2-R4, R8, R9; T15.4e): control fields, contents, modes and
 # maintainer scripts read with dpkg-deb from the package itself (no spec parsing), plus the

@@ -1,4 +1,8 @@
 #!/bin/bash
+# Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+#
+# SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Pruebas funcionales de /usr/libexec/tlania-geoip/geoip-update con un curl simulado
 # que sirve fixtures, un geoip-csv-to-dat simulado y un runuser/notification simulados.
 # Verifica el diseño de la salida frente a lo que lee fwconfig de security.
