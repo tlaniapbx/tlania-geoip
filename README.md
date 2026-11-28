@@ -115,7 +115,7 @@ Este paquete incluye datos GeoLite creados por MaxMind, disponibles en https://w
 y datos de DB-IP (https://db-ip.com) bajo licencia CC BY 4.0.
 
 Tlania es desarrollada por **Evert Daniel Romero Garrido**
-([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+([tlaniapbx@gmail.com](mailto:tlaniapbx@gmail.com)).
 
 Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
 **Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma

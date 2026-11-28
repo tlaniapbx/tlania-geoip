@@ -3,7 +3,7 @@ tlania-geoip (1.6.12.10) trixie; urgency=medium
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and
     Source fields point at github.com/tlaniapbx.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:19 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:19 +0000
 
 tlania-geoip (1.6.12.9) trixie; urgency=medium
 
@@ -20,4 +20,4 @@ tlania-geoip (1.6.12.9) trixie; urgency=medium
     of another package (R6); the downloaded data, the state directory and
     the diversion go only on purge (D40).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 12:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 12:00:00 +0000
