@@ -8,6 +8,8 @@ from the files themselves; "not stated" means the bundled file does not say it.
 |---|---|---|---|
 | geoip-csv-to-dat (Kalle Olavi Niemitalo, Patrick Matthäi, Andrew Moise) | not stated | ISC (file header) | `setup/src/geoip-csv-to-dat.cpp` |
 
+Tlania has made no modification to the converter (git history shows no Tlania commit touching it).
+
 The GeoIP C library (geoip-api-c, MaxMind, LGPL-2.1-or-later) is no longer bundled: the
 converter links the system libGeoIP (Debian `libgeoip-dev`).
 
