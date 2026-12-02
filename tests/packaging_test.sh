@@ -3,12 +3,12 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
-# shellcheck disable=SC2016,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
-# Built .deb of tlania-geoip (R2-R4, R8, R9; T15.4e): control fields, contents, modes and
-# maintainer scripts read with dpkg-deb from the package itself (no spec parsing), plus the
-# static checks of the shipped units and scripts.
-# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
-# Needs: dpkg-dev, shellcheck, binutils (objdump/readelf), python3.
+# shellcheck disable=SC2016,SC2034  # check() evalúa el texto de su condición más tarde, con eval (ahí se leen las variables)
+# .deb construido de tlania-geoip: campos de control, contenido, modos y
+# scripts de mantenedor leídos con dpkg-deb desde el propio paquete (sin analizar el spec), más las
+# verificaciones estáticas de las unidades y scripts distribuidos.
+# Paquetes: $TLANIA_DEB_DIR (exportado por .github/ci/deb13.sh). Falla, nunca omite, cuando no está definido.
+# Requiere: dpkg-dev, shellcheck, binutils (objdump/readelf), python3.
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -22,7 +22,7 @@ SERVICE=$UNITS/tlania-geoip-update.service
 TIMER=$UNITS/tlania-geoip-update.timer
 LIBEXEC=$top/setup/usr/libexec/tlania-geoip
 
-# --- shipped units and scripts (source tree) ---
+# --- unidades y scripts distribuidos (árbol de fuentes) ---
 check "service: Type=oneshot" 'grep -qx "Type=oneshot" "$SERVICE"'
 check "service: runs the libexec updater" 'grep -qx "ExecStart=/usr/libexec/tlania-geoip/geoip-update" "$SERVICE"'
 check "service: PrivateTmp" 'grep -qx "PrivateTmp=yes" "$SERVICE"'
@@ -42,7 +42,7 @@ check "geoip-update: #!/bin/bash" '[ "$(head -n1 "$LIBEXEC/geoip-update")" = "#!
 check "geoip-convert: isolated python3" '[ "$(head -n1 "$LIBEXEC/geoip-convert")" = "#!/usr/bin/python3 -I" ]'
 check "converter source uses the system GeoIP.h" 'grep -qx "#include <GeoIP.h>" "$top/setup/src/geoip-csv-to-dat.cpp"'
 
-# --- the built package ---
+# --- el paquete construido ---
 P=tlania-geoip
 [ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
 ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
@@ -59,7 +59,7 @@ dep=$(field Depends)
 deps() { tr ',' '\n' <<<"$dep" | sed 's/^ *//; s/ .*//'; }
 conv=/usr/libexec/tlania-geoip/geoip-csv-to-dat
 
-# control fields (D24, R2, R3, R1)
+# campos de control
 check "version continues the RPM line (1.6.12-8 -> 1.6.12.9 or later)" 'dpkg --compare-versions "$ver" ge 1.6.12.9'
 check "changelog distribution trixie" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
 check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
@@ -72,7 +72,7 @@ check "Recommends tlania-framework and geoip-bin" 'field Recommends | grep -q tl
 check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
 check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
 
-# contents (R9, T15.4e)
+# contenido
 for f in /usr/libexec/tlania-geoip/geoip-update /usr/libexec/tlania-geoip/geoip-convert $conv; do
     check "$f shipped 0755" '[ "$(mode "$f")" = "-rwxr-xr-x" ]'
 done
@@ -85,7 +85,7 @@ check "R9: nothing under /usr/local, /tftpboot or /etc/init.d" '! awk "{print \$
 check "every file root:root in the archive (R7)" '! awk "\$2 != \"root/root\"" "$T/list" | grep -q .'
 check "no world-writable file" '! awk "\$1 ~ /^-.......w/" "$T/list" | grep -q .'
 
-# the converter: linked with the system libGeoIP, hardened, x86-64 baseline (D22)
+# el conversor: enlazado con la libGeoIP del sistema, reforzado, línea base x86-64
 check "converter dynamically linked with libGeoIP.so.1 (no bundled copy)" 'readelf -d "$T/root$conv" | grep -q "NEEDED.*libGeoIP\.so\.1"'
 check "converter: no bundled libGeoIP symbols" '! nm -D --defined-only "$T/root$conv" | grep -q " GeoIP_"'
 check "converter: PIE" 'readelf -h "$T/root$conv" | grep -q "Type:.*DYN"'
@@ -93,7 +93,7 @@ check "converter: full RELRO (BIND_NOW)" 'readelf -d "$T/root$conv" | grep -Eq "
 check "converter: stack protector or fortify (hardening=+all)" 'nm -D "$T/root$conv" | grep -Eq "__stack_chk_fail|_chk@"'
 check "build log: no -march=native" '[ ! -f "$TLANIA_DEB_DIR/build.log" ] || ! grep -q -- "-march=native" "$TLANIA_DEB_DIR/build.log"'
 
-# maintainer scripts (R4, R6, R8)
+# scripts de mantenedor
 for s in postinst prerm postrm preinst; do
     [ -f "$T/ctl/$s" ] || continue
     check "$s: shellcheck -s sh clean" 'shellcheck -s sh "$T/ctl/$s"'

@@ -1,10 +1,10 @@
 #!/usr/bin/make -f
-# tlania-geoip: shell/python updater plus geoip-csv-to-dat, a small C++ converter linked
-# with the Debian libGeoIP (libgeoip-dev).
-# The repository tests run in CI (.github/ci/deb13.sh), never during the package build.
+# tlania-geoip: actualizador en shell/python más geoip-csv-to-dat, un pequeño conversor en C++ enlazado
+# con la libGeoIP de Debian (libgeoip-dev).
+# Las pruebas del repositorio se ejecutan en CI (.github/ci/deb13.sh), nunca durante la construcción del paquete.
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
-# Debian amd64 baseline (x86-64-v1, D22): no CPU-specific code
+# Debian amd64 baseline (x86-64-v1): no CPU-specific code
 export DEB_CFLAGS_MAINT_STRIP = -march=native -mtune=native
 export DEB_CXXFLAGS_MAINT_STRIP = -march=native -mtune=native
 
@@ -24,7 +24,7 @@ override_dh_auto_build:
 override_dh_auto_clean:
 	rm -f geoip-csv-to-dat
 
-# only the timer is enabled and started (it runs the oneshot service); the service has
-# no [Install] section and is never started by the package
+# solo el temporizador se habilita e inicia (ejecuta el servicio oneshot); el servicio no tiene
+# sección [Install] y el paquete nunca lo inicia
 override_dh_installsystemd:
 	dh_installsystemd tlania-geoip-update.timer

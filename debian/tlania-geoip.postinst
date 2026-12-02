@@ -1,9 +1,9 @@
 #!/bin/sh
-# postinst of tlania-geoip (R4, R6, R8). Nothing is downloaded here: the timer runs the
-# first update about 10 minutes after it starts plus its random delay.
-# geoip-database owns /usr/share/GeoIP/GeoIP.dat and the updater replaces that file, so
-# the package diverts it (R6: no write to a file of another package); until the first
-# update the diverted copy is used.
+# postinst de tlania-geoip. Aquí no se descarga nada: el temporizador ejecuta la
+# primera actualización unos 10 minutos después de iniciarse más su retraso aleatorio.
+# geoip-database es dueño de /usr/share/GeoIP/GeoIP.dat y el actualizador reemplaza ese archivo, por lo que
+# el paquete lo desvía (no se escribe en un archivo de otro paquete); hasta la primera
+# actualización se usa la copia desviada.
 set -e
 
 dat=/usr/share/GeoIP/GeoIP.dat

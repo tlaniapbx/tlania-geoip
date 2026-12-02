@@ -4,26 +4,26 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Country data converters for tlania-geoip-update.
+"""Conversores de datos de países para tlania-geoip-update.
 
-  geoip-convert dbip --dbip FILE --countryinfo FILE --out DIR
-      Convert the DB-IP "IP to Country Lite" CSV (start_ip,end_ip,country
-      code; IPv4 and IPv6 rows) into the MaxMind GeoLite2-Country-CSV layout
-      that the security module's fwconfig reads:
+  geoip-convert dbip --dbip ARCHIVO --countryinfo ARCHIVO --out DIR
+      Convierte el CSV "IP to Country Lite" de DB-IP (start_ip,end_ip,código
+      de país; filas IPv4 e IPv6) al formato GeoLite2-Country-CSV de MaxMind
+      que lee fwconfig del módulo de seguridad:
         DIR/GeoLite2-Country-Locations-en.csv
         DIR/GeoLite2-Country-Blocks-IPv4.csv
         DIR/GeoLite2-Country-Blocks-IPv6.csv
-      Country geoname ids, names and continents come from the GeoNames
-      countryInfo.txt file. Ranges become CIDR networks.
+      Los ids de geoname, los nombres y los continentes de los países provienen del archivo
+      countryInfo.txt de GeoNames. Los rangos se convierten en redes CIDR.
 
   geoip-convert legacy DIR
-      Print the IPv4 networks of a GeoLite2-Country-CSV directory in the
-      legacy GeoIP country CSV format read by geoip-csv-to-dat:
+      Imprime las redes IPv4 de un directorio GeoLite2-Country-CSV en el
+      formato CSV de países de GeoIP heredado que lee geoip-csv-to-dat:
         "1.0.0.0","1.0.0.255","16777216","16777471","AU","Australia"
-      Only country codes known to libGeoIP 1.6.12 are written (it rejects
-      the others, e.g. XK).
+      Solo se escriben los códigos de país que conoce libGeoIP 1.6.12 (rechaza
+      los demás, p. ej. XK).
 
-Exit status: 0 on success, 1 on bad input or no usable rows.
+Código de salida: 0 si tiene éxito, 1 ante una entrada incorrecta o sin filas utilizables.
 """
 
 import argparse
@@ -72,7 +72,7 @@ def die(msg):
 
 
 def read_countryinfo(path):
-    """code -> (geoname_id, name, continent) from GeoNames countryInfo.txt."""
+    """código -> (geoname_id, nombre, continente) desde countryInfo.txt de GeoNames."""
     info = {}
     with open(path, encoding='utf-8', newline='') as fh:
         for line in fh:
