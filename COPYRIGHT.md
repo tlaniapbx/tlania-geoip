@@ -4,29 +4,44 @@ SPDX-License-Identifier: GPL-3.0-or-later
 -->
 # Copyright - tlania-geoip
 
-Not legal advice and not a legal certification of compliance. Facts below come from file headers,
-`NOTICE`, `THIRD_PARTY.md` and git history; unknown values are `NOASSERTION`.
+Este documento no constituye asesoría legal ni una certificación de cumplimiento legal. Los datos
+provienen de las cabeceras de los archivos, de `NOTICE`, de `THIRD_PARTY.md` y del historial de git;
+los valores desconocidos se escriben `NOASSERTION`.
 
-Tlania PBX is an independent open source project based on Issabel 5. Original copyright notices
-are kept verbatim in every file (see `docs/legal/PROVENANCE.md` for the origin of this repository).
-The Tlania credit holder is Evert Daniel Romero Garrido <tlaniapbx@gmail.com>; it is recorded only for
-verified own modifications or original files, never for upstream code.
+Tlania PBX es un proyecto independiente de código abierto basado en Issabel 5. Los avisos de
+copyright originales se conservan sin cambios en cada archivo (el origen de este repositorio está
+descrito en `docs/legal/PROVENANCE.md`). El titular del crédito de Tlania es Evert Daniel Romero
+Garrido <tlaniapbx@gmail.com>; se registra solo para modificaciones propias verificadas o para
+archivos originales, nunca para código de origen externo (*upstream*).
 
-## Holders per component
+## Titulares por componente
 
-| Component | Holders | Original or modified | License |
+| Componente | Titulares | Original o modificado | Licencia |
 |---|---|---|---|
-| setup/src/geoip-csv-to-dat.cpp | 2009 Kalle Olavi Niemitalo; 2011 Patrick Matthaei; 2014 Andrew Moise | Third-party, unmodified | ISC (file header) |
-| setup/usr/libexec/tlania-geoip/, systemd units, tests/ (files tagged with SPDX) | 2026 Evert Daniel Romero Garrido | Original Tlania | GPL-3.0-or-later (SPDX tag) |
-| other files (inherited packaging, debian/, CI, docs) | Issabel Foundation and contributors; PaloSanto Solutions S.A. (collective names from NOTICE) | Inherited or Tlania packaging | No header: license not determined |
+| setup/src/geoip-csv-to-dat.cpp | 2009 Kalle Olavi Niemitalo; 2011 Patrick Matthaei; 2014 Andrew Moise | De terceros, sin modificar | ISC (cabecera del archivo) |
+| setup/usr/libexec/tlania-geoip/, unidades de systemd, tests/ (archivos con etiqueta SPDX) | 2026 Evert Daniel Romero Garrido | Original de Tlania | GPL-3.0-or-later (etiqueta SPDX) |
+| otros archivos (empaquetado heredado, debian/, CI, documentación) | Issabel Foundation and contributors; PaloSanto Solutions S.A. (nombres colectivos de `NOTICE`) | Heredados o empaquetado de Tlania | Sin cabecera: licencia no determinada |
 
-## Original and Tlania work
+## Original y trabajo de Tlania
 
-- Original: setup/src/geoip-csv-to-dat.cpp carries an ISC header. No other tracked file carries a GPL header, although README and NOTICE say GPL-2.0-or-later. Per-file original license of header-less files: NOASSERTION.
-- Tlania modifications: GeoIP updater and converter wrapper for Debian 13 (setup/usr/libexec/tlania-geoip, systemd service and timer), tests, Debian packaging, CI and documentation, committed by Evert Daniel Romero Garrido; the converter source itself has no Tlania modification (git: tlania_modifying_commits=0 in third-party-inventory.csv).
+- **Original:** setup/src/geoip-csv-to-dat.cpp lleva una cabecera ISC. Ningún otro archivo rastreado lleva una cabecera GPL, aunque el README y `NOTICE` dicen GPL-2.0-or-later. Licencia original por archivo de los archivos sin cabecera: NOASSERTION.
+- **Modificaciones de Tlania:** actualizador de GeoIP y envoltorio del convertidor para Debian 13 (setup/usr/libexec/tlania-geoip, servicio y temporizador de systemd), pruebas, empaquetado de Debian, CI y documentación, confirmados por Evert Daniel Romero Garrido; el código fuente del convertidor no tiene modificaciones de Tlania (git: tlania_modifying_commits=0 en third-party-inventory.csv).
+- Los avisos de copyright, los autores, los titulares y los avisos de licencia originales se conservan sin cambios; no se quitó ni se reemplazó ninguno.
+- El crédito de Tlania se añade solo para modificaciones verificadas o archivos originales, nunca para código heredado.
+- El texto de la cabecera de cada archivo determina su licencia; las etiquetas de `LICENSE`, `NOTICE`, `README.md` y `debian/copyright` no la sustituyen.
+- Los componentes de terceros conservan sus propios titulares y licencias (ver `THIRD_PARTY.md`).
 
-## Pending
+## Archivos sin licencia determinada
 
-- Files without a license header are mapped in `REUSE.toml` to `LicenseRef-Tlania-Unresolved` (license not
-  determined, no license granted by the placeholder). Incident register: `tlania-distro/reports/license-audit/unresolved-licenses.csv` (UL-006).
-- Logo and art under `docs/images/` have no documented license or author (media incident MED-01).
+Los archivos sin cabecera de licencia se asignan en `REUSE.toml` a `LicenseRef-Tlania-Unresolved`:
+la licencia no está determinada y ese marcador no concede ninguna licencia. El registro de casos
+pendientes está en `reports/license-audit/unresolved-licenses.csv`, en el repositorio
+[tlania-distro](https://github.com/tlaniapbx/tlania-distro).
+
+El logotipo y el arte de `docs/images/` no tienen licencia ni autor documentados: el titular
+declarado es Evert Daniel Romero Garrido y la licencia no está determinada.
+
+La distribución Tlania deriva de Issabel (Issabel Foundation and contributors), que a su vez deriva
+de Elastix (PaloSanto Solutions S.A.); issabelPBX deriva de FreePBX 2.x. El linaje se conserva en
+`NOTICE`. El nombre y el logotipo de Tlania, como marca, no están licenciados por la concesión de
+derechos de autor.
