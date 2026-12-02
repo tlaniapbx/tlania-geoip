@@ -1,19 +1,20 @@
-# Third-party components
+# Componentes de terceros
 
-Code written by others and bundled (vendored) in this repository. Each component keeps its own
-license; the license file or header named here is the authority. Versions and licenses are read
-from the files themselves; "not stated" means the bundled file does not say it.
+Código escrito por otros e incluido (vendorizado) en este repositorio. Cada componente conserva su
+propia licencia; la autoridad es el archivo de licencia o la cabecera que se nombra aquí. Las
+versiones y las licencias se leen de los propios archivos; «not stated» significa que el archivo
+incluido no la declara.
 
-| Component | Version | License | Path |
+| Componente | Versión | Licencia | Path |
 |---|---|---|---|
-| geoip-csv-to-dat (Kalle Olavi Niemitalo, Patrick Matthäi, Andrew Moise) | not stated | ISC (file header) | `setup/src/geoip-csv-to-dat.cpp` |
+| geoip-csv-to-dat (Kalle Olavi Niemitalo, Patrick Matthäi, Andrew Moise) | not stated | ISC (cabecera del archivo) | `setup/src/geoip-csv-to-dat.cpp` |
 
-Tlania has made no modification to the converter (git history shows no Tlania commit touching it).
+Tlania no ha modificado el convertidor (el historial de git no muestra ningún commit de Tlania que lo toque).
 
-The GeoIP C library (geoip-api-c, MaxMind, LGPL-2.1-or-later) is no longer bundled: the
-converter links the system libGeoIP (Debian `libgeoip-dev`).
+La biblioteca C de GeoIP (geoip-api-c, MaxMind, LGPL-2.1-or-later) ya no se incluye: el
+convertidor enlaza la libGeoIP del sistema (`libgeoip-dev` de Debian).
 
-## Cross-check
+## Verificación cruzada
 
-Every `LICENSE*` and `COPYING*` file of the repository, except the root `LICENSE`, maps to an
-entry above: there is none; the converter's license is its file header.
+Cada archivo `LICENSE*` y `COPYING*` del repositorio, salvo el `LICENSE` de la raíz, corresponde a una
+entrada de arriba: no hay ninguno; la licencia del convertidor es la cabecera de su archivo.
