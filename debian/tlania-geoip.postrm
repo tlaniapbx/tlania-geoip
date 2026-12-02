@@ -1,8 +1,8 @@
 #!/bin/sh
-# postrm of tlania-geoip (R4, D40). remove and upgrade keep the downloaded data and the
-# diversion of GeoIP.dat. purge deletes what the updater wrote (GeoLite2-Country-CSV,
-# GeoIP.dat, the state directory) and gives GeoIP.dat back to geoip-database. Nothing
-# else is assumed installed here (R4): literal paths only.
+# postrm de tlania-geoip. remove y upgrade conservan los datos descargados y el
+# desvío de GeoIP.dat. purge elimina lo que escribió el actualizador (GeoLite2-Country-CSV,
+# GeoIP.dat, el directorio de estado) y devuelve GeoIP.dat a geoip-database. No se
+# asume que haya nada más instalado aquí: solo se usan rutas literales.
 set -e
 
 dat=/usr/share/GeoIP/GeoIP.dat

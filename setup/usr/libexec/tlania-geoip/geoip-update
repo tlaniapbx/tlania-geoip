@@ -7,7 +7,7 @@
 # tlania-geoip-update: actualiza los datos de países GeoIP de Tlania.
 # Lo ejecuta tlania-geoip-update.service (timer); es seguro ejecutarlo a mano como root.
 #
-# Sources:
+# Fuentes:
 #   - GeoLite2-Country-CSV de MaxMind cuando /etc/geoip_key.conf contiene una
 #     LICENSE_KEY válida (https://www.maxmind.com); la clave llega a curl mediante su
 #     configuración por stdin, nunca en la línea de comandos.
