@@ -8,8 +8,8 @@ Comment: Generado a partir de LICENSE, NOTICE y THIRD_PARTY.md del repositorio.
  es ISC. geoip-csv-to-dat se enlaza con la libGeoIP de Debian; la copia de la biblioteca C de
  GeoIP incluida anteriormente ya no está en el repositorio. No se
  relicenció nada: cada archivo conserva su licencia y su encabezado de copyright originales.
- Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
- endorsed by the Debian project.
+ Tlania se distribuye con paquetes de Debian 13. Tlania no es Debian ni está respaldada por el
+ proyecto Debian.
  El actualizador descarga datos de GeoLite creados por MaxMind (https://www.maxmind.com/)
  o datos de DB-IP (https://db-ip.com, CC BY 4.0); ninguno de esos datos está en el paquete.
 
