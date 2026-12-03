@@ -105,5 +105,5 @@ check "postinst: service itself never started" '! grep -Eq "deb-systemd-invoke [
 check "postinst: diverts GeoIP.dat of geoip-database (R6)" 'grep -q "dpkg-divert --package tlania-geoip" "$T/ctl/postinst"'
 check "postrm: purge removes the downloaded data and the diversion" \
     'sed -n "/^ *purge)/,/;;/p" "$T/ctl/postrm" | grep -q GeoLite2-Country-CSV && sed -n "/^ *purge)/,/;;/p" "$T/ctl/postrm" | grep -q -- "--remove"'
-check "postrm: remove keeps the data (D40)" '! sed -n "/remove|upgrade/,/;;/p" "$T/ctl/postrm" | grep -q "rm "'
+check "postrm: remove keeps the data" '! sed -n "/remove|upgrade/,/;;/p" "$T/ctl/postrm" | grep -q "rm "'
 finish
