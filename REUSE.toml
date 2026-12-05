@@ -7,16 +7,19 @@ version = 1
 # debian/copyright) or by path: S19 header-text rule (no header -> not assigned).
 
 # media: logo and art have no documented license or author (media incident MED-01)
+# files without header or tag: license not determined; holder not asserted per file (see COPYRIGHT.md, incident register unresolved-licenses.csv)
 [[annotations]]
 path = [
-  "docs/images/cenefa-greca-escalonada-01.webp",
-  "docs/images/tlania-logo.webp",
+  "README.md",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "NOASSERTION"
 SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
 
-# files without header or tag: license not determined; holder not asserted per file (see COPYRIGHT.md, incident register unresolved-licenses.csv)
+# --- UL-058, decisión del propietario D-B (2026-12-04): historial solo de Tlania. Cada archivo se comparó con
+# todo el historial de IssabelFoundation/geoip (master, a1110a2) por contenido, ruta, nombre y similitud de texto
+# >= 0.6 sin encontrar contraparte. Licencia del repositorio y titular de Tlania. Registro: tlania-distro
+# docs/legal/LICENSE-POLICY.md, sección 6.
 [[annotations]]
 path = [
   ".github/ci/deb13.sh",
@@ -26,7 +29,6 @@ path = [
   ".gitleaks.toml",
   "CONTRIBUTING.md",
   "NOTICE",
-  "README.md",
   "SECURITY.md",
   "THIRD_PARTY.md",
   "debian/changelog",
@@ -42,5 +44,16 @@ path = [
   "tests/no_issabel/keep.txt",
 ]
 precedence = "closest"
-SPDX-FileCopyrightText = "NOASSERTION"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# --- UL-058, decisión del propietario D-D (2026-12-04): logotipo y arte de grecas de Tlania (MED-01). Registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "docs/images/cenefa-greca-escalonada-01.webp",
+  "docs/images/tlania-logo.webp",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
