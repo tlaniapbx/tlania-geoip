@@ -1,4 +1,4 @@
-shellcheck      # tests/packaging_test.sh (maintainer scripts of the .deb)
-binutils        # tests/packaging_test.sh (readelf/nm on geoip-csv-to-dat)
+shellcheck      # tests/packaging_test.sh (scripts del mantenedor del .deb)
+binutils        # tests/packaging_test.sh (readelf/nm sobre geoip-csv-to-dat)
 python3         # tests/update_test.sh (geoip-convert)
-gzip            # tests/update_test.sh (fixtures)
+gzip            # tests/update_test.sh (archivos de prueba)
